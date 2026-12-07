@@ -1,12 +1,12 @@
 {
   "name": "Klinik UAS Alpro MIK",
   "short_name": "Alpro MIK",
-  "description": "Latihan interaktif Algoritma & Pemrograman untuk persiapan 4 soal UAS Manajemen Informasi Kesehatan. Ringan, bebas data pasien asli, dan bisa dipakai offline.",
+  "description": "Animasi interaktif bergaya 3Blue1Brown untuk persiapan 4 soal UAS Algoritma & Pemrograman Prodi MIK. Ringan, bebas data pasien asli, dan bisa dipakai offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#EDF2F1",
-  "theme_color": "#0F766E",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
   "lang": "id",
   "icons": [
     {

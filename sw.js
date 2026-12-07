@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpro-mik-v2';
+const CACHE_NAME = 'alpro-mik-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const PRECACHE_ASSETS = [
   './css/styles.css',
   './js/app.js',
   './js/algorithms.js',
-  './js/simulators.js',
+  './js/manim-engine.js',
+  './js/scenes.js',
   './js/practice.js',
   './data/modules.json',
   './data/uas-tryout.json'
@@ -41,7 +42,6 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) {
-        // Refresh cache quietly in background when online
         fetch(event.request)
           .then((fresh) => {
             if (fresh && fresh.ok) {
