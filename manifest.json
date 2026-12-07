@@ -1,12 +1,12 @@
 {
   "name": "Klinik UAS Alpro MIK",
   "short_name": "Alpro MIK",
-  "description": "Animasi interaktif bergaya 3Blue1Brown untuk persiapan 4 soal UAS Algoritma & Pemrograman Prodi MIK. Ringan, bebas data pasien asli, dan bisa dipakai offline.",
+  "description": "Studio visualisasi interaktif untuk persiapan 4 soal UAS Algoritma & Pemrograman Prodi MIK. Ringan, bebas data pasien asli, dan bisa dipakai offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0B0E14",
-  "theme_color": "#0B0E14",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "id",
   "icons": [
     {

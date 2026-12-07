@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpro-mik-v3';
+const CACHE_NAME = 'alpro-mik-v4';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const PRECACHE_ASSETS = [
   './js/algorithms.js',
   './js/manim-engine.js',
   './js/scenes.js',
+  './js/tracers.js',
   './js/practice.js',
   './data/modules.json',
   './data/uas-tryout.json'

@@ -2,17 +2,24 @@ import { CinemaPlayer } from './manim-engine.js';
 import {
   SEARCH_RM_ARRAY,
   SEARCH_CARD_ARRAY,
+  PSEUDOCODE,
   buildSearchingTimeline,
   buildSortingTimeline,
-  buildStrategyTimeline,
-  buildCodingTimeline
+  buildStrategyTimeline
 } from './scenes.js';
 import {
+  isSortedAscending,
   selectionSortSteps,
   insertionSortSteps,
   bubbleSortSteps,
   mergeSortSteps
 } from './algorithms.js';
+import {
+  createPseudocodePanel,
+  renderPythonTutorWidget,
+  renderInteractiveDpGrid,
+  renderBoundaryTester
+} from './tracers.js';
 import {
   renderMcqCard,
   renderParsonsCard,
@@ -62,6 +69,30 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+function parseNumberList(rawText, minLen = 3, maxLen = 10) {
+  const nums = rawText
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n >= 0 && n <= 999);
+  if (nums.length < minLen) return null;
+  return nums.slice(0, maxLen);
+}
+
+function createLegendBar(items) {
+  return el(
+    'div',
+    { className: 'legend-bar' },
+    items.map((it) =>
+      el('span', { className: 'legend-item' }, [
+        el('span', { className: 'legend-swatch', style: `background:${it.color};` }),
+        el('span', { textContent: it.label })
+      ])
+    )
+  );
+}
+
 async function initApp() {
   const navHost = document.getElementById('nav-tabs');
   const mainHost = document.getElementById('main-content');
@@ -100,7 +131,7 @@ async function initApp() {
         el('h2', { textContent: 'Materi belum termuat' }),
         el('p', {
           textContent:
-            'Koneksi terputus sebelum file materi selesai diunduh. Muat ulang sekali saat sinyal stabil, lalu seluruh animasi bisa dipakai offline.'
+            'Koneksi terputus sebelum file materi selesai diunduh. Muat ulang sekali saat sinyal stabil, lalu seluruh materi dan animasi bisa dipakai offline.'
         })
       ])
     );
@@ -112,12 +143,13 @@ async function initApp() {
   }
 
   const navItems = [
+    { id: 'home', label: 'Beranda' },
     ...modulesData.pillars.map((p) => ({ id: p.id, label: p.shortTitle })),
     { id: 'tryout', label: 'Uji 4 Soal UAS' }
   ];
   const validViews = navItems.map((item) => item.id);
   const initialHash = window.location.hash.slice(1);
-  let activeView = validViews.includes(initialHash) ? initialHash : 'searching';
+  let activeView = validViews.includes(initialHash) ? initialHash : 'home';
 
   function markDone(itemId) {
     progress = {
@@ -142,7 +174,7 @@ async function initApp() {
     }
     activeView = viewId;
     if (history.replaceState) {
-      history.replaceState(null, '', viewId === 'searching' ? './' : `#${viewId}`);
+      history.replaceState(null, '', viewId === 'home' ? './' : `#${viewId}`);
     }
     renderNav();
     renderMain();
@@ -171,116 +203,416 @@ async function initApp() {
     }
   }
 
-  function renderSearchingCinema(host) {
-    let mode = 'cards';
+  function renderHome() {
+    let heroAlgo = 'selection';
+    let heroStyle = 'bars';
+    let heroValues = [7, 3, 9, 2, 5, 8, 4];
+
+    const split = el('section', { className: 'hero-split' });
+
+    const leftCol = el('div', {}, [
+      el('h2', { className: 'hero-display', textContent: 'Lihat cara algoritma bekerja.' }),
+      el('p', {
+        className: 'hero-copy',
+        textContent:
+          'Persiapan 4 soal UAS Alpro MIK: fokus ke visualisasi Searching, Sorting, Strategi DP, dan Trace Kode Python. Ubah angkanya sendiri, ikuti tiap baris langkah, lalu uji di 4 soal mirip UAS.'
+      }),
+      el('div', { className: 'btn-group' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn--primary',
+          textContent: 'Buka Studio Sorting',
+          onClick: () => switchView('sorting')
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn',
+          textContent: 'Coba Uji 4 Soal UAS',
+          onClick: () => switchView('tryout')
+        })
+      ]),
+      el('p', {
+        className: 'hero-footnote',
+        textContent: 'Gratis, tanpa login, 100% Data Fiktif, dan tetap jalan saat offline.'
+      })
+    ]);
+
+    const widget = el('div', { className: 'live-widget' });
+    const topbar = el('div', { className: 'widget-topbar' });
+    const algoSeg = el('div', { className: 'segmented' });
+    const styleSeg = el('div', { className: 'segmented' });
+    const telemetry = el('span', { className: 'telemetry-readout', textContent: '0 banding • 0 tukar' });
+    topbar.append(algoSeg, styleSeg, telemetry);
+
+    const canvasHost = el('div');
+    const footer = el('div', { className: 'widget-footer' });
+    const monoStatus = el('span', { className: 'mono-status', textContent: 'siap dijalankan' });
+    const footBtns = el('div', { className: 'toolbar-group' });
+    footer.append(monoStatus, footBtns);
+
+    widget.append(topbar, canvasHost, footer);
+    split.append(leftCol, widget);
+    mainHost.appendChild(split);
+
+    const player = new CinemaPlayer(canvasHost, {
+      compact: true,
+      loop: true,
+      onBeatChange: (beat) => {
+        telemetry.textContent = `${beat.compares || 0} banding • ${beat.swaps || 0} tukar`;
+        monoStatus.textContent = beat.monoStatus || beat.caption;
+      }
+    });
+    activePlayer = player;
+
+    const pauseBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--primary btn--sm',
+      textContent: 'Jeda',
+      onClick: () => {
+        player.togglePlay();
+        pauseBtn.textContent = player.isPlaying ? 'Jeda' : 'Putar';
+      }
+    });
+
+    const shuffleBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--sm',
+      textContent: 'Kocok',
+      onClick: () => {
+        const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        for (let i = pool.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        heroValues = pool.slice(0, heroStyle === 'cards' ? 5 : 7);
+        reloadHero();
+      }
+    });
+    footBtns.append(shuffleBtn, pauseBtn);
+
+    function reloadHero() {
+      algoSeg.innerHTML = '';
+      [
+        { id: 'selection', label: 'Selection' },
+        { id: 'insertion', label: 'Insertion' },
+        { id: 'bubble', label: 'Bubble' }
+      ].forEach((a) => {
+        algoSeg.appendChild(
+          el('button', {
+            type: 'button',
+            className: 'seg-btn',
+            'aria-pressed': heroAlgo === a.id ? 'true' : 'false',
+            textContent: a.label,
+            onClick: () => {
+              heroAlgo = a.id;
+              reloadHero();
+            }
+          })
+        );
+      });
+
+      styleSeg.innerHTML = '';
+      [
+        { id: 'bars', label: 'Batang' },
+        { id: 'cards', label: 'Kartu Remi' }
+      ].forEach((st) => {
+        styleSeg.appendChild(
+          el('button', {
+            type: 'button',
+            className: 'seg-btn',
+            'aria-pressed': heroStyle === st.id ? 'true' : 'false',
+            textContent: st.label,
+            onClick: () => {
+              heroStyle = st.id;
+              if (heroStyle === 'cards' && heroValues.length > 5) {
+                heroValues = [7, 3, 9, 2, 5];
+              }
+              reloadHero();
+            }
+          })
+        );
+      });
+
+      player.setTimeline(
+        buildSortingTimeline({ values: heroValues, algo: heroAlgo, visualStyle: heroStyle }),
+        true
+      );
+      pauseBtn.textContent = player.isPlaying ? 'Jeda' : 'Putar';
+    }
+
+    reloadHero();
+
+    // Study Path Workbook List
+    const pathBox = el('section', { className: 'study-path' });
+    pathBox.appendChild(
+      el('div', { className: 'study-path__head' }, [
+        el('h3', { textContent: 'Peta Materi Menuju 4 Soal UAS' }),
+        el('span', { className: 'small muted', textContent: 'Tanpa nilai publik & tanpa timer' })
+      ])
+    );
+
+    for (const pillar of modulesData.pillars) {
+      const doneCount = pillar.drills.filter((d) => progress.done[d.id]).length;
+      const totalCount = pillar.drills.length;
+      let statusCls = 'badge-status';
+      if (doneCount === totalCount && totalCount > 0) statusCls += ' badge-status--done';
+      else if (doneCount > 0) statusCls += ' badge-status--progress';
+
+      pathBox.appendChild(
+        el('div', { className: 'study-row' }, [
+          el('div', {}, [
+            el('h4', { className: 'study-row__title', textContent: pillar.title }),
+            el('p', { className: 'small muted', style: 'margin:0;', textContent: pillar.summary })
+          ]),
+          el('div', { className: 'study-row__actions' }, [
+            el('span', { className: 'tag-chip tag-chip--accent', textContent: pillar.priorityLabel }),
+            el('span', { className: statusCls, textContent: `${doneCount}/${totalCount} selesai` }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn--soft btn--sm',
+              textContent: `Buka (${pillar.estimatedMinutes} mnt)`,
+              onClick: () => switchView(pillar.id)
+            })
+          ])
+        ])
+      );
+    }
+    mainHost.appendChild(pathBox);
+
+    // Curated Top External Visualizers Reference Strip
+    const refCard = el('section', { className: 'card' }, [
+      el('h3', { textContent: 'Referensi Situs Visual Terbaik (Untuk Eksplorasi Tambahan)' }),
+      el('p', {
+        className: 'small muted',
+        textContent:
+          'Desain web ini memadukan pola terbaik dari situs visualisasi algoritma berikut agar tetap bisa kamu pakai offline maupun saat sinyal lemah:'
+      }),
+      el('div', { className: 'ref-links' }, [
+        el('div', { className: 'ref-item' }, [
+          el('strong', { textContent: 'Algorithms.live' }),
+          el('p', { className: 'small muted', textContent: 'Sorting, Searching, & matriks Dynamic Programming.' }),
+          el('a', { href: 'https://algorithms.live/', target: '_blank', rel: 'noopener noreferrer', textContent: 'algorithms.live ↗' })
+        ]),
+        el('div', { className: 'ref-item' }, [
+          el('strong', { textContent: 'See Algorithms' }),
+          el('p', { className: 'small muted', textContent: 'Input angka bebas & kontrol kecepatan Sorting/Searching.' }),
+          el('a', { href: 'https://see-algorithms.com/', target: '_blank', rel: 'noopener noreferrer', textContent: 'see-algorithms.com ↗' })
+        ]),
+        el('div', { className: 'ref-item' }, [
+          el('strong', { textContent: 'VisuAlgo (NUS)' }),
+          el('p', { className: 'small muted', textContent: 'Sinkronisasi pseudocode & pohon rekursi vs DP.' }),
+          el('a', { href: 'https://visualgo.net/en/sorting', target: '_blank', rel: 'noopener noreferrer', textContent: 'visualgo.net ↗' })
+        ]),
+        el('div', { className: 'ref-item' }, [
+          el('strong', { textContent: 'Python Tutor & AlgoRythmics' }),
+          el('p', { className: 'small muted', textContent: 'Trace variabel memori Python & tarian pengurutan.' }),
+          el('span', { className: 'small' }, [
+            el('a', { href: 'https://pythontutor.com/visualize.html', target: '_blank', rel: 'noopener noreferrer', textContent: 'pythontutor.com ↗' }),
+            ' · ',
+            el('a', { href: 'https://www.youtube.com/@AlgoRythmics', target: '_blank', rel: 'noopener noreferrer', textContent: 'AlgoRythmics ↗' })
+          ])
+        ])
+      ])
+    ]);
+    mainHost.appendChild(refCard);
+  }
+
+  function renderSearchingStudio(host) {
+    let values = [...SEARCH_CARD_ARRAY];
+    let isRm = false;
     let algo = 'binary';
     let target = 7;
+    let visualStyle = 'cards';
 
-    const wrap = el('section', { className: 'cinema-wrapper' });
-    const toolbar = el('div', { className: 'cinema-toolbar' });
+    const shell = el('section', { className: 'studio-shell' });
+    const toolbar = el('div', { className: 'studio-toolbar' });
+    const grid = el('div', { className: 'studio-grid' });
+    const leftStage = el('div');
+    const rightCol = el('div');
+    const errorMsg = el('p', { className: 'small', style: 'color:var(--amber);margin:0 0 0.5rem;' });
+
     const playerHost = el('div');
-    wrap.append(toolbar, playerHost);
-    host.appendChild(wrap);
+    const legend = createLegendBar([
+      { color: '#0F4C4C', label: 'Tertutup' },
+      { color: '#F59E0B', label: 'Sedang Dicek (MID/CEK)' },
+      { color: '#10B981', label: 'Ditemukan' }
+    ]);
+    leftStage.append(errorMsg, playerHost, legend);
 
-    const player = new CinemaPlayer(playerHost);
+    const pseudo = createPseudocodePanel('Alur Binary Search', PSEUDOCODE.binary);
+    const telemetryCard = el('div', { className: 'step-narration', style: 'margin-top:0.75rem;' }, [
+      el('div', { className: 'small muted', textContent: 'Status Langkah' }),
+      el('div', { className: 'mono-status', id: 'search-mono', textContent: 'siap' })
+    ]);
+    rightCol.append(pseudo.element, telemetryCard);
+    grid.append(leftStage, rightCol);
+    shell.append(toolbar, grid);
+    host.appendChild(shell);
+
+    const player = new CinemaPlayer(playerHost, {
+      onBeatChange: (beat) => {
+        if (typeof beat.pseudoLine === 'number') pseudo.setActiveLine(beat.pseudoLine);
+        const m = document.getElementById('search-mono');
+        if (m) m.textContent = beat.monoStatus || beat.caption;
+      }
+    });
     activePlayer = player;
 
     function rebuild() {
+      errorMsg.textContent = '';
+      if (algo === 'binary' && !isSortedAscending(values)) {
+        values = [...values].sort((a, b) => a - b);
+        errorMsg.textContent = 'Binary Search wajib terurut — angka otomatis diurutkan naik terlebih dahulu.';
+      }
+
       toolbar.innerHTML = '';
-      const left = el('div', { className: 'cinema-toolbar__group' });
-      const right = el('div', { className: 'cinema-toolbar__group' });
+      const g1 = el('div', { className: 'toolbar-group' });
+      const g2 = el('div', { className: 'toolbar-group' });
 
-      const modeSel = el('select', { className: 'cinema-select', 'aria-label': 'Jenis kartu' }, [
-        el('option', { value: 'cards', textContent: 'Kartu Remi 1–9' }),
-        el('option', { value: 'rm', textContent: 'Nomor RM Fiktif' })
-      ]);
-      modeSel.value = mode;
-      modeSel.addEventListener('change', () => {
-        mode = modeSel.value;
-        target = mode === 'cards' ? 7 : 160;
-        rebuild();
-      });
-
-      const algoSel = el('select', { className: 'cinema-select', 'aria-label': 'Algoritma pencarian' }, [
+      const algoSel = el('select', { className: 'studio-select', 'aria-label': 'Pilih algoritma' }, [
         el('option', { value: 'binary', textContent: 'Binary Search' }),
         el('option', { value: 'linear', textContent: 'Linear Search' })
       ]);
       algoSel.value = algo;
       algoSel.addEventListener('change', () => {
         algo = algoSel.value;
+        pseudo.setLines(
+          algo === 'binary' ? 'Alur Binary Search' : 'Alur Linear Search',
+          PSEUDOCODE[algo]
+        );
         rebuild();
       });
 
+      const arrInput = el('input', {
+        type: 'text',
+        className: 'studio-input studio-input--wide',
+        value: values.join(', '),
+        'aria-label': 'Daftar angka (pisah koma)'
+      });
       const targetInput = el('input', {
         type: 'number',
-        className: 'cinema-input',
+        className: 'studio-input studio-input--num',
         value: String(target),
-        'aria-label': 'Target pencarian'
+        'aria-label': 'Target dicari'
       });
 
-      const goBtn = el('button', {
+      const applyBtn = el('button', {
         type: 'button',
-        className: 'btn btn--cyan btn--sm',
-        textContent: 'Animasikan',
+        className: 'btn btn--primary btn--sm',
+        textContent: 'Terapkan',
         onClick: () => {
-          const parsed = Number(targetInput.value);
-          if (Number.isFinite(parsed)) {
-            target = parsed;
-            rebuild();
+          const parsed = parseNumberList(arrInput.value, 3, 10);
+          const tVal = Number(targetInput.value);
+          if (!parsed) {
+            errorMsg.textContent = 'Masukkan minimal 3 angka bulat valid dipisahkan koma.';
+            return;
           }
+          if (!Number.isFinite(tVal)) return;
+          isRm = false;
+          values = parsed;
+          target = tVal;
+          rebuild();
         }
       });
 
-      left.append(modeSel, algoSel, targetInput, goBtn);
+      g1.append(algoSel, arrInput, targetInput, applyBtn);
 
-      const quickTargets =
-        mode === 'cards'
-          ? [
-              { label: 'Cari 7', t: 7 },
-              { label: 'Tidak Ada (10)', t: 10 }
-            ]
-          : [
-              { label: 'RM 160', t: 160 },
-              { label: 'Tidak Ada (140)', t: 140 }
-            ];
-      quickTargets.forEach((q) => {
-        right.appendChild(
-          el('button', {
-            type: 'button',
-            className: target === q.t ? 'btn btn--soft btn--sm' : 'btn btn--dark btn--sm',
-            textContent: q.label,
-            onClick: () => {
-              target = q.t;
-              rebuild();
-            }
-          })
-        );
+      const presetCardBtn = el('button', {
+        type: 'button',
+        className: !isRm ? 'btn btn--soft btn--sm' : 'btn btn--sm',
+        textContent: 'Kartu 1–9',
+        onClick: () => {
+          isRm = false;
+          values = [...SEARCH_CARD_ARRAY];
+          target = 7;
+          rebuild();
+        }
+      });
+      const presetRmBtn = el('button', {
+        type: 'button',
+        className: isRm ? 'btn btn--soft btn--sm' : 'btn btn--sm',
+        textContent: 'RM Fiktif',
+        onClick: () => {
+          isRm = true;
+          values = [...SEARCH_RM_ARRAY];
+          target = 160;
+          rebuild();
+        }
       });
 
-      toolbar.append(left, right);
-      player.setTimeline(buildSearchingTimeline({ mode, algo, target }), true);
+      const styleSeg = el('div', { className: 'segmented' }, [
+        el('button', {
+          type: 'button',
+          className: 'seg-btn',
+          'aria-pressed': visualStyle === 'cards' ? 'true' : 'false',
+          textContent: 'Kartu',
+          onClick: () => {
+            visualStyle = 'cards';
+            rebuild();
+          }
+        }),
+        el('button', {
+          type: 'button',
+          className: 'seg-btn',
+          'aria-pressed': visualStyle === 'bars' ? 'true' : 'false',
+          textContent: 'Batang',
+          onClick: () => {
+            visualStyle = 'bars';
+            rebuild();
+          }
+        })
+      ]);
+
+      g2.append(presetCardBtn, presetRmBtn, styleSeg);
+      toolbar.append(g1, g2);
+
+      pseudo.setLines(
+        algo === 'binary' ? 'Alur Binary Search' : 'Alur Linear Search',
+        PSEUDOCODE[algo]
+      );
+      player.setTimeline(buildSearchingTimeline({ values, algo, target, visualStyle, isRm }), true);
     }
 
     rebuild();
   }
 
-  function renderSortingCinema(host) {
+  function renderSortingStudio(host) {
     let algo = 'selection';
     let values = [7, 3, 9, 2, 5];
+    let visualStyle = 'bars';
+    let activePassIndex = -1;
 
-    const wrap = el('section', { className: 'cinema-wrapper' });
-    const toolbar = el('div', { className: 'cinema-toolbar' });
+    const shell = el('section', { className: 'studio-shell' });
+    const toolbar = el('div', { className: 'studio-toolbar' });
+    const grid = el('div', { className: 'studio-grid' });
+    const leftStage = el('div');
+    const rightCol = el('div');
+    const errorMsg = el('p', { className: 'small', style: 'color:var(--amber);margin:0 0 0.5rem;' });
+
     const playerHost = el('div');
-    wrap.append(toolbar, playerHost);
-    host.appendChild(wrap);
+    const legend = createLegendBar([
+      { color: '#D4D4D8', label: 'Belum diurutkan' },
+      { color: '#F59E0B', label: 'Sedang dipindah/key' },
+      { color: '#10B981', label: 'Sudah posisi final' }
+    ]);
+    leftStage.append(errorMsg, playerHost, legend);
+
+    const pseudo = createPseudocodePanel('Alur Selection Sort', PSEUDOCODE.selection);
+    const telemetryCard = el('div', { className: 'step-narration', style: 'margin-top:0.75rem;' }, [
+      el('div', { className: 'small muted', textContent: 'Statistik & Status' }),
+      el('div', { className: 'mono-status', id: 'sort-telemetry', textContent: '0 banding • 0 tukar' }),
+      el('div', { className: 'small muted', id: 'sort-mono', style: 'margin-top:0.25rem;', textContent: '' })
+    ]);
+    rightCol.append(pseudo.element, telemetryCard);
+    grid.append(leftStage, rightCol);
+    shell.append(toolbar, grid);
+    host.appendChild(shell);
 
     const traceCard = el('section', { className: 'card' });
     traceCard.appendChild(el('h3', { textContent: 'Tabel Jejak Kertas UAS (Sinkron dengan Animasi)' }));
     const traceHost = el('div');
     traceCard.appendChild(traceHost);
     host.appendChild(traceCard);
-
-    let activePassIndex = -1;
 
     function renderTraceTable() {
       traceHost.innerHTML = '';
@@ -311,13 +643,13 @@ async function initApp() {
 
         tbl.appendChild(el('thead', {}, el('tr', {}, [
           el('th', { textContent: 'Tahap' }),
-          el('th', { textContent: 'Susunan Kartu' }),
+          el('th', { textContent: 'Susunan' }),
           el('th', { textContent: 'Penjelasan' })
         ])));
         tbody.appendChild(el('tr', { className: activePassIndex === -1 ? 'row-active' : '' }, [
           el('td', { textContent: 'Awal' }),
           el('td', { textContent: `[${trace.initial.join(', ')}]` }),
-          el('td', { textContent: 'Susunan kartu acak' })
+          el('td', { textContent: 'Data acak sebelum diurutkan' })
         ]));
         trace.passes.forEach((p, idx) => {
           tbody.appendChild(el('tr', { className: activePassIndex === idx ? 'row-active' : '' }, [
@@ -335,17 +667,23 @@ async function initApp() {
     const player = new CinemaPlayer(playerHost, {
       onBeatChange: (beat) => {
         activePassIndex = typeof beat.passIndex === 'number' ? beat.passIndex : -1;
+        if (typeof beat.pseudoLine === 'number') pseudo.setActiveLine(beat.pseudoLine);
+        const tel = document.getElementById('sort-telemetry');
+        if (tel) tel.textContent = `${beat.compares || 0} banding • ${beat.swaps || 0} tukar`;
+        const mono = document.getElementById('sort-mono');
+        if (mono) mono.textContent = beat.monoStatus || '';
         renderTraceTable();
       }
     });
     activePlayer = player;
 
     function rebuild() {
+      errorMsg.textContent = '';
       toolbar.innerHTML = '';
-      const left = el('div', { className: 'cinema-toolbar__group' });
-      const right = el('div', { className: 'cinema-toolbar__group' });
+      const g1 = el('div', { className: 'toolbar-group' });
+      const g2 = el('div', { className: 'toolbar-group' });
 
-      const algoSel = el('select', { className: 'cinema-select', 'aria-label': 'Algoritma sorting' }, [
+      const algoSel = el('select', { className: 'studio-select', 'aria-label': 'Pilih algoritma sorting' }, [
         el('option', { value: 'selection', textContent: 'Selection Sort' }),
         el('option', { value: 'insertion', textContent: 'Insertion Sort' }),
         el('option', { value: 'bubble', textContent: 'Bubble Sort' }),
@@ -358,28 +696,35 @@ async function initApp() {
         rebuild();
       });
 
-      const presetSel = el('select', { className: 'cinema-select', 'aria-label': 'Data kartu' }, [
-        el('option', { value: '7,3,9,2,5', textContent: 'Latihan [7, 3, 9, 2, 5]' }),
-        el('option', { value: '8,4,6,1,5', textContent: 'Poli [8, 4, 6, 1, 5]' }),
-        el('option', { value: '2,3,6,5,8', textContent: 'Hampir Urut [2, 3, 6, 5, 8]' })
-      ]);
-      const valKey = values.join(',');
-      if (['7,3,9,2,5', '8,4,6,1,5', '2,3,6,5,8'].includes(valKey)) {
-        presetSel.value = valKey;
-      } else {
-        presetSel.appendChild(el('option', { value: valKey, textContent: `Kocokan [${values.join(', ')}]` }));
-        presetSel.value = valKey;
-      }
-      presetSel.addEventListener('change', () => {
-        values = presetSel.value.split(',').map(Number);
-        activePassIndex = -1;
-        rebuild();
+      const arrInput = el('input', {
+        type: 'text',
+        className: 'studio-input studio-input--wide',
+        value: values.join(', '),
+        'aria-label': 'Masukkan angka (pisah koma)'
       });
+
+      const applyBtn = el('button', {
+        type: 'button',
+        className: 'btn btn--primary btn--sm',
+        textContent: 'Urutkan',
+        onClick: () => {
+          const parsed = parseNumberList(arrInput.value, 3, 8);
+          if (!parsed) {
+            errorMsg.textContent = 'Masukkan 3 sampai 8 angka bulat dipisahkan koma.';
+            return;
+          }
+          values = parsed;
+          activePassIndex = -1;
+          rebuild();
+        }
+      });
+
+      g1.append(algoSel, arrInput, applyBtn);
 
       const shuffleBtn = el('button', {
         type: 'button',
         className: 'btn btn--soft btn--sm',
-        textContent: 'Kocok 5 Kartu Baru',
+        textContent: 'Kocok 5 Kartu',
         onClick: () => {
           const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9];
           for (let i = pool.length - 1; i > 0; i -= 1) {
@@ -392,43 +737,90 @@ async function initApp() {
         }
       });
 
-      left.append(algoSel, presetSel);
-      right.append(shuffleBtn);
-      toolbar.append(left, right);
+      const styleSeg = el('div', { className: 'segmented' }, [
+        el('button', {
+          type: 'button',
+          className: 'seg-btn',
+          'aria-pressed': visualStyle === 'bars' ? 'true' : 'false',
+          textContent: 'Batang',
+          onClick: () => {
+            visualStyle = 'bars';
+            rebuild();
+          }
+        }),
+        el('button', {
+          type: 'button',
+          className: 'seg-btn',
+          'aria-pressed': visualStyle === 'cards' ? 'true' : 'false',
+          textContent: 'Kartu Remi',
+          onClick: () => {
+            visualStyle = 'cards';
+            rebuild();
+          }
+        })
+      ]);
 
+      g2.append(shuffleBtn, styleSeg);
+      toolbar.append(g1, g2);
+
+      const titles = {
+        selection: 'Alur Selection Sort',
+        insertion: 'Alur Insertion Sort',
+        bubble: 'Alur Bubble Sort',
+        merge: 'Alur Merge Sort'
+      };
+      pseudo.setLines(titles[algo], PSEUDOCODE[algo]);
       renderTraceTable();
-      player.setTimeline(buildSortingTimeline({ values, algo }), true);
+      player.setTimeline(
+        buildSortingTimeline({ values, algo, visualStyle, showSublabel: true }),
+        true
+      );
     }
 
     rebuild();
   }
 
-  function renderStrategyCinema(host) {
-    let subMode = 'cards';
+  function renderStrategyStudio(host) {
+    let subMode = 'knapsack';
 
-    const wrap = el('section', { className: 'cinema-wrapper' });
-    const toolbar = el('div', { className: 'cinema-toolbar' });
+    const shell = el('section', { className: 'studio-shell' });
+    const toolbar = el('div', { className: 'studio-toolbar' });
+    const grid = el('div', { className: 'studio-grid' });
+    const leftStage = el('div');
+    const rightCol = el('div');
+
     const playerHost = el('div');
-    wrap.append(toolbar, playerHost);
-    host.appendChild(wrap);
+    leftStage.appendChild(playerHost);
 
-    const player = new CinemaPlayer(playerHost);
+    const pseudo = createPseudocodePanel('Transisi DP 0/1 Knapsack', PSEUDOCODE.knapsack);
+    rightCol.appendChild(pseudo.element);
+    grid.append(leftStage, rightCol);
+    shell.append(toolbar, grid);
+    host.appendChild(shell);
+
+    renderInteractiveDpGrid(host);
+
+    const player = new CinemaPlayer(playerHost, {
+      onBeatChange: (beat) => {
+        if (typeof beat.pseudoLine === 'number') pseudo.setActiveLine(beat.pseudoLine);
+      }
+    });
     activePlayer = player;
 
     const tabs = [
-      { id: 'cards', label: '1. Kartu Minimum (Greedy vs DP)' },
-      { id: 'knapsack', label: '2. Tabel DP Audit RME' },
-      { id: 'jobs', label: '3. Jadwal Tugas MIK' }
+      { id: 'knapsack', label: '1. Audit RME (Tabel DP)', pseudoKey: 'knapsack', pseudoTitle: 'Transisi DP 0/1 Knapsack' },
+      { id: 'cards', label: '2. Kartu Minimum (Greedy vs DP)', pseudoKey: 'knapsack', pseudoTitle: 'Perbandingan Greedy vs DP' },
+      { id: 'jobs', label: '3. Jadwal Tugas MIK', pseudoKey: 'jobs', pseudoTitle: 'Alur Job Sequencing' }
     ];
 
     function rebuild() {
       toolbar.innerHTML = '';
-      const grp = el('div', { className: 'cinema-toolbar__group' });
+      const grp = el('div', { className: 'toolbar-group' });
       tabs.forEach((t) => {
         grp.appendChild(
           el('button', {
             type: 'button',
-            className: subMode === t.id ? 'btn btn--cyan btn--sm' : 'btn btn--dark btn--sm',
+            className: subMode === t.id ? 'btn btn--primary btn--sm' : 'btn btn--sm',
             textContent: t.label,
             onClick: () => {
               subMode = t.id;
@@ -438,47 +830,9 @@ async function initApp() {
         );
       });
       toolbar.appendChild(grp);
+      const activeTab = tabs.find((t) => t.id === subMode);
+      pseudo.setLines(activeTab.pseudoTitle, PSEUDOCODE[activeTab.pseudoKey]);
       player.setTimeline(buildStrategyTimeline({ subMode }), true);
-    }
-
-    rebuild();
-  }
-
-  function renderCodingCinema(host) {
-    let subMode = 'bug';
-
-    const wrap = el('section', { className: 'cinema-wrapper' });
-    const toolbar = el('div', { className: 'cinema-toolbar' });
-    const playerHost = el('div');
-    wrap.append(toolbar, playerHost);
-    host.appendChild(wrap);
-
-    const player = new CinemaPlayer(playerHost);
-    activePlayer = player;
-
-    const tabs = [
-      { id: 'bug', label: '1. Animasi Tracing Logic Error' },
-      { id: 'boundary', label: '2. Garis Bilangan Test Case' }
-    ];
-
-    function rebuild() {
-      toolbar.innerHTML = '';
-      const grp = el('div', { className: 'cinema-toolbar__group' });
-      tabs.forEach((t) => {
-        grp.appendChild(
-          el('button', {
-            type: 'button',
-            className: subMode === t.id ? 'btn btn--cyan btn--sm' : 'btn btn--dark btn--sm',
-            textContent: t.label,
-            onClick: () => {
-              subMode = t.id;
-              rebuild();
-            }
-          })
-        );
-      });
-      toolbar.appendChild(grp);
-      player.setTimeline(buildCodingTimeline({ subMode }), true);
     }
 
     rebuild();
@@ -489,17 +843,19 @@ async function initApp() {
       el('h2', { textContent: pillar.title }),
       el('div', { className: 'meta-row' }, [
         el('span', { className: 'tag-chip tag-chip--accent', textContent: pillar.priorityLabel }),
-        el('span', { className: 'tag-chip', textContent: `Estimasi ${pillar.estimatedMinutes} menit` }),
-        el('span', { className: 'tag-chip', textContent: 'Tonton animasinya atau geser timeline' })
+        el('span', { className: 'tag-chip', textContent: `Estimasi ${pillar.estimatedMinutes} menit` })
       ]),
       el('p', { textContent: pillar.summary })
     ]);
     mainHost.appendChild(header);
 
-    if (pillar.id === 'searching') renderSearchingCinema(mainHost);
-    else if (pillar.id === 'sorting') renderSortingCinema(mainHost);
-    else if (pillar.id === 'strategies') renderStrategyCinema(mainHost);
-    else if (pillar.id === 'coding') renderCodingCinema(mainHost);
+    if (pillar.id === 'searching') renderSearchingStudio(mainHost);
+    else if (pillar.id === 'sorting') renderSortingStudio(mainHost);
+    else if (pillar.id === 'strategies') renderStrategyStudio(mainHost);
+    else if (pillar.id === 'coding') {
+      renderPythonTutorWidget(mainHost);
+      renderBoundaryTester(mainHost);
+    }
 
     for (const sec of pillar.sections) {
       const card = el('section', { className: sec.isTrap ? 'card card--trap' : 'card' });
@@ -555,7 +911,7 @@ async function initApp() {
         el('p', { textContent: tryoutData.subtitle }),
         el('div', { className: 'step-narration', id: 'tryout-summary' }, [
           el('strong', { textContent: `Catatan latihan pribadi: ${donePartsCount} dari ${allParts.length} bagian sudah kamu selesaikan.` }),
-          el('div', { className: 'small muted', textContent: 'Pakai petunjuk bertahap kalau masih ragu, lalu cek ulang animasinya.' })
+          el('div', { className: 'small muted', textContent: 'Pakai petunjuk bertahap kalau masih ragu, lalu cek ulang studionya.' })
         ])
       ])
     );
@@ -590,7 +946,7 @@ async function initApp() {
           el('button', {
             type: 'button',
             className: 'btn btn--soft btn--sm',
-            textContent: 'Tonton Animasi Topik Ini',
+            textContent: 'Buka Studio Visual Topik Ini',
             onClick: () => switchView(q.pillarRef)
           })
         ])
@@ -601,7 +957,9 @@ async function initApp() {
 
   function renderMain() {
     mainHost.innerHTML = '';
-    if (activeView === 'tryout') {
+    if (activeView === 'home') {
+      renderHome();
+    } else if (activeView === 'tryout') {
       renderTryout();
     } else {
       const pillar = modulesData.pillars.find((p) => p.id === activeView) || modulesData.pillars[0];

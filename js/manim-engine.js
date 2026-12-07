@@ -1,27 +1,31 @@
 /**
- * Zero-framework 3Blue1Brown-style HTML5 Canvas 2D animation engine.
- * Supports HiDPI scaling, 3D cosine card flips, Manim braces/arrows,
- * smooth requestAnimationFrame playback, speed control, and timeline scrubbing.
+ * Zero-framework HTML5 Canvas 2D animation engine combining:
+ * - Algorithms.live crisp light editorial bars & telemetry
+ * - Playing-card 3D cosine flip & arcing animations (Alpro 14)
+ * - VisuAlgo-style synchronized step beats & timeline scrubber
  */
 
 export const COLORS = {
-  bg: '#0B0E14',
-  surface: '#131822',
-  grid: 'rgba(88, 196, 221, 0.055)',
-  axis: 'rgba(88, 196, 221, 0.14)',
-  cyan: '#58C4DD',
-  gold: '#F5D042',
-  green: '#83C167',
-  coral: '#FC6255',
-  lavender: '#B189D6',
-  ink: '#F1F5F9',
-  muted: '#94A3B8',
-  cardIvory: '#FAF8F2',
-  cardBorder: '#D4CFC2',
-  cardBack: '#144542',
-  cardBackStroke: 'rgba(204, 251, 241, 0.28)',
-  suitBlack: '#18181B',
-  suitRed: '#C82829'
+  bg: '#FFFFFF',
+  surface: '#F8FAFC',
+  grid: 'rgba(17, 24, 39, 0.04)',
+  axis: '#CBD5E1',
+  ink: '#111827',
+  muted: '#6B7280',
+  barNeutral: '#D4D4D8',
+  emerald: '#10B981',
+  emeraldDark: '#047857',
+  amber: '#F59E0B',
+  amberDark: '#B45309',
+  blue: '#2563EB',
+  rose: '#EF4444',
+  lavender: '#7C3AED',
+  cardIvory: '#FFFFFF',
+  cardBorder: '#CBD5E1',
+  cardBack: '#0F4C4C',
+  cardBackStroke: 'rgba(204, 251, 241, 0.34)',
+  suitBlack: '#111827',
+  suitRed: '#DC2626'
 };
 
 export function clamp01(v) {
@@ -49,9 +53,6 @@ export function easeOutBack(t) {
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
-/**
- * Normalize time `t` within `[start, end]` into `[0, 1]`.
- */
 export function seg(t, start, end) {
   if (end <= start) return t >= end ? 1 : 0;
   return clamp01((t - start) / (end - start));
@@ -80,15 +81,11 @@ export function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/**
- * Draw 3B1B dark obsidian blackboard background + subtle coordinate grid.
- */
-export function drawBlackboard(ctx, w, h, watermark = '') {
+export function drawStageBackground(ctx, w, h, watermark = '') {
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle math coordinate grid
-  const step = Math.max(28, Math.round(w / 24));
+  const step = Math.max(28, Math.round(w / 22));
   ctx.strokeStyle = COLORS.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -104,25 +101,22 @@ export function drawBlackboard(ctx, w, h, watermark = '') {
 
   if (watermark) {
     ctx.save();
-    ctx.font = `600 ${Math.max(10, Math.round(w * 0.014))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.font = `600 ${Math.max(10, Math.round(w * 0.015))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.fillStyle = COLORS.muted;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText(watermark, w - 12, 8);
+    ctx.fillText(watermark, w - 10, 6);
     ctx.restore();
   }
 }
 
-/**
- * Draw Manim-style text (uses Georgia serif for formulas, sans for captions).
- */
 export function drawMathText(ctx, text, x, y, opts = {}) {
   const {
-    size = 18,
+    size = 16,
     color = COLORS.ink,
     italic = false,
     bold = false,
-    serif = true,
+    serif = false,
     mono = false,
     align = 'center',
     baseline = 'middle',
@@ -148,8 +142,70 @@ export function drawMathText(ctx, text, x, y, opts = {}) {
 }
 
 /**
- * Draw a crisp 3D-flippable playing card centered at (cx, cy).
- * flipProgress: 0 = face-down back, 1 = face-up ivory front.
+ * Algorithms.live-style rounded-top vertical bar with optional top numeric label & [i] index.
+ */
+export function drawBar(ctx, cx, bottomY, bw, bh, opts = {}) {
+  const {
+    value = '',
+    color = COLORS.barNeutral,
+    alpha = 1,
+    liftY = 0,
+    indexLabel = null,
+    sublabel = ''
+  } = opts;
+  if (alpha <= 0.01) return;
+
+  const x = cx - bw / 2;
+  const y = bottomY - bh + liftY;
+  const rad = Math.min(7, bw * 0.25);
+
+  ctx.save();
+  ctx.globalAlpha = clamp01(alpha);
+
+  ctx.beginPath();
+  ctx.moveTo(x, bottomY + liftY);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.lineTo(x + bw - rad, y);
+  ctx.quadraticCurveTo(x + bw, y, x + bw, y + rad);
+  ctx.lineTo(x + bw, bottomY + liftY);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  if (value !== '' && value !== null && value !== undefined) {
+    drawMathText(ctx, String(value), cx, y - 11, {
+      size: Math.max(11, Math.min(14, Math.round(bw * 0.34))),
+      color: COLORS.ink,
+      bold: true,
+      mono: true,
+      alpha
+    });
+  }
+
+  if (sublabel) {
+    drawMathText(ctx, sublabel, cx, y - 24, {
+      size: 10,
+      color: COLORS.muted,
+      mono: true,
+      alpha
+    });
+  }
+
+  if (indexLabel !== null && indexLabel !== undefined) {
+    drawMathText(ctx, `[${indexLabel}]`, cx, bottomY + 13, {
+      size: 11,
+      color: COLORS.muted,
+      mono: true,
+      alpha
+    });
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draw a crisp light-surface playing card centered at (cx, cy) with 3D cosine flip.
  */
 export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
   const {
@@ -176,10 +232,9 @@ export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
   ctx.save();
   ctx.globalAlpha = clamp01(alpha);
 
-  // Index label stays un-flipped underneath card base
   if (indexLabel !== null && indexLabel !== undefined) {
-    drawMathText(ctx, `[${indexLabel}]`, cx, cy + ch / 2 + 14, {
-      size: Math.max(10, Math.round(cw * 0.19)),
+    drawMathText(ctx, `[${indexLabel}]`, cx, cy + ch / 2 + 13, {
+      size: Math.max(10, Math.round(cw * 0.18)),
       color: COLORS.muted,
       mono: true,
       alpha
@@ -193,23 +248,20 @@ export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
   const y = -ch / 2;
   const radius = Math.max(5, cw * 0.12);
 
-  // Soft elevation shadow
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  ctx.shadowBlur = liftY < -4 ? 18 : 10;
-  ctx.shadowOffsetY = liftY < -4 ? 10 : 4;
+  ctx.shadowColor = 'rgba(17, 24, 39, 0.14)';
+  ctx.shadowBlur = liftY < -4 ? 14 : 7;
+  ctx.shadowOffsetY = liftY < -4 ? 8 : 3;
   drawRoundedRect(ctx, x, y, cw, ch, radius);
   ctx.fillStyle = isFront ? COLORS.cardIvory : COLORS.cardBack;
   ctx.fill();
   ctx.restore();
 
-  // Face interior
   drawRoundedRect(ctx, x, y, cw, ch, radius);
   ctx.save();
   ctx.clip();
 
   if (!isFront) {
-    // Card back: deep teal + fine geometric lattice
     ctx.fillStyle = COLORS.cardBack;
     ctx.fillRect(x, y, cw, ch);
 
@@ -225,13 +277,12 @@ export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
     }
     ctx.stroke();
 
-    // Inner medallion
     ctx.beginPath();
     ctx.arc(0, 0, cw * 0.22, 0, Math.PI * 2);
-    ctx.fillStyle = '#0B2F2D';
+    ctx.fillStyle = '#0B3535';
     ctx.fill();
     ctx.strokeStyle = '#CCFBF1';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
     drawMathText(ctx, '?', 0, 1, {
@@ -241,7 +292,6 @@ export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
       serif: true
     });
   } else {
-    // Card front: ivory cardstock + corner pips + center suit
     ctx.fillStyle = COLORS.cardIvory;
     ctx.fillRect(x, y, cw, ch);
 
@@ -250,50 +300,43 @@ export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
     const padX = Math.max(4, cw * 0.1);
     const padY = Math.max(4, ch * 0.08);
 
-    // Top-left corner
     drawMathText(ctx, rank, x + padX, y + padY + cornerSize * 0.35, {
       size: cornerSize,
       color: suitInk,
       bold: true,
-      serif: false,
       align: 'left'
     });
-    drawMathText(ctx, suit, x + padX, y + padY + cornerSize * 1.15, {
-      size: Math.max(9, Math.round(cornerSize * 0.8)),
+    drawMathText(ctx, suit, x + padX, y + padY + cornerSize * 1.12, {
+      size: Math.max(9, Math.round(cornerSize * 0.78)),
       color: suitInk,
-      serif: false,
       align: 'left'
     });
 
-    // Bottom-right corner (rotated 180)
     ctx.save();
     ctx.rotate(Math.PI);
     drawMathText(ctx, rank, x + padX, y + padY + cornerSize * 0.35, {
       size: cornerSize,
       color: suitInk,
       bold: true,
-      serif: false,
       align: 'left'
     });
     ctx.restore();
 
-    // Center suit emblem
-    const suitSize = Math.max(16, Math.round(cw * (sublabel ? 0.36 : 0.44)));
+    const suitSize = Math.max(15, Math.round(cw * (sublabel ? 0.35 : 0.42)));
     drawMathText(ctx, suit, 0, sublabel ? -ch * 0.06 : 2, {
       size: suitSize,
-      color: suitInk,
-      serif: false
+      color: suitInk
     });
 
     if (sublabel) {
       const pillW = cw * 0.78;
-      const pillH = Math.max(13, ch * 0.16);
+      const pillH = Math.max(12, ch * 0.16);
       drawRoundedRect(ctx, -pillW / 2, ch * 0.16, pillW, pillH, 4);
-      ctx.fillStyle = '#E2E8F0';
+      ctx.fillStyle = '#F1F5F9';
       ctx.fill();
       drawMathText(ctx, sublabel, 0, ch * 0.16 + pillH / 2 + 0.5, {
-        size: Math.max(8, Math.round(cw * 0.155)),
-        color: '#1E293B',
+        size: Math.max(8, Math.round(cw * 0.15)),
+        color: '#111827',
         bold: true,
         mono: true
       });
@@ -301,18 +344,14 @@ export function drawPlayingCard(ctx, cx, cy, cw, ch, opts = {}) {
   }
   ctx.restore();
 
-  // Outer border & optional Manim highlight stroke
   drawRoundedRect(ctx, x, y, cw, ch, radius);
-  ctx.lineWidth = accentColor ? 2.6 : 1.3;
-  ctx.strokeStyle = accentColor || (isFront ? COLORS.cardBorder : '#CCFBF1');
+  ctx.lineWidth = accentColor ? 2.5 : 1.2;
+  ctx.strokeStyle = accentColor || (isFront ? COLORS.cardBorder : '#0F4C4C');
   ctx.stroke();
 
   ctx.restore();
 }
 
-/**
- * Draw a Manim-style pointer triangle + label tag.
- */
 export function drawPointer(ctx, x, y, label, color, pointingUp = true, alpha = 1) {
   if (alpha <= 0.01 || !label) return;
   ctx.save();
@@ -322,13 +361,13 @@ export function drawPointer(ctx, x, y, label, color, pointingUp = true, alpha = 
   const dir = pointingUp ? 1 : -1;
   ctx.beginPath();
   ctx.moveTo(x, y);
-  ctx.lineTo(x - 6, y + 8 * dir);
-  ctx.lineTo(x + 6, y + 8 * dir);
+  ctx.lineTo(x - 5.5, y + 7.5 * dir);
+  ctx.lineTo(x + 5.5, y + 7.5 * dir);
   ctx.closePath();
   ctx.fill();
 
-  drawMathText(ctx, label, x, y + 18 * dir, {
-    size: 12,
+  drawMathText(ctx, label, x, y + 17 * dir, {
+    size: 11,
     color,
     bold: true,
     mono: true,
@@ -337,45 +376,39 @@ export function drawPointer(ctx, x, y, label, color, pointingUp = true, alpha = 
   ctx.restore();
 }
 
-/**
- * Draw a smooth Manim curly brace below [x1, x2] at vertical baseline `y`.
- */
-export function drawCurlyBrace(ctx, x1, x2, y, label = '', color = COLORS.cyan, progress = 1) {
+export function drawCurlyBrace(ctx, x1, x2, y, label = '', color = COLORS.blue, progress = 1) {
   const p = clamp01(progress);
   if (p <= 0.01 || x2 <= x1 + 4) return;
   const midX = (x1 + x2) / 2;
-  const depth = 11;
+  const depth = 10;
 
   ctx.save();
   ctx.globalAlpha = p;
   ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.7;
   ctx.beginPath();
   ctx.moveTo(x1, y);
-  ctx.quadraticCurveTo(x1, y + depth * 0.75, x1 + 10, y + depth * 0.75);
-  ctx.lineTo(midX - 8, y + depth * 0.75);
-  ctx.quadraticCurveTo(midX, y + depth * 0.75, midX, y + depth * 1.45);
-  ctx.quadraticCurveTo(midX, y + depth * 0.75, midX + 8, y + depth * 0.75);
-  ctx.lineTo(x2 - 10, y + depth * 0.75);
+  ctx.quadraticCurveTo(x1, y + depth * 0.75, x1 + 8, y + depth * 0.75);
+  ctx.lineTo(midX - 7, y + depth * 0.75);
+  ctx.quadraticCurveTo(midX, y + depth * 0.75, midX, y + depth * 1.4);
+  ctx.quadraticCurveTo(midX, y + depth * 0.75, midX + 7, y + depth * 0.75);
+  ctx.lineTo(x2 - 8, y + depth * 0.75);
   ctx.quadraticCurveTo(x2, y + depth * 0.75, x2, y);
   ctx.stroke();
 
   if (label) {
-    drawMathText(ctx, label, midX, y + depth + 16, {
-      size: 13,
+    drawMathText(ctx, label, midX, y + depth + 15, {
+      size: 12,
       color,
-      italic: true,
-      serif: true,
+      mono: true,
+      bold: true,
       alpha: p
     });
   }
   ctx.restore();
 }
 
-/**
- * Draw an animated quadratic Bezier arrow (for swaps or DP parent transitions).
- */
-export function drawArrow(ctx, x1, y1, x2, y2, color = COLORS.gold, progress = 1, curveLift = -28) {
+export function drawArrow(ctx, x1, y1, x2, y2, color = COLORS.amber, progress = 1, curveLift = -26) {
   const p = clamp01(progress);
   if (p <= 0.02) return;
 
@@ -385,7 +418,7 @@ export function drawArrow(ctx, x1, y1, x2, y2, color = COLORS.gold, progress = 1
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.1;
   ctx.lineCap = 'round';
 
   const steps = Math.max(8, Math.round(24 * p));
@@ -400,7 +433,6 @@ export function drawArrow(ctx, x1, y1, x2, y2, color = COLORS.gold, progress = 1
   }
   ctx.stroke();
 
-  // Arrowhead at current tip
   const t = p;
   const mt = 1 - t;
   const tipX = mt * mt * x1 + 2 * mt * t * cx + t * t * x2;
@@ -413,8 +445,8 @@ export function drawArrow(ctx, x1, y1, x2, y2, color = COLORS.gold, progress = 1
   ctx.rotate(ang);
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(-9, -4.5);
-  ctx.lineTo(-9, 4.5);
+  ctx.lineTo(-8.5, -4);
+  ctx.lineTo(-8.5, 4);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
@@ -440,12 +472,16 @@ function el(tag, attrs = {}, children = []) {
 }
 
 /**
- * Scrubbable 3B1B Cinema Player managing Canvas HiDPI sizing, rAF loop, and transport UI.
+ * Unified CinemaPlayer supporting both full Studio mode (VisuAlgo transport + scrubber)
+ * and compact Hero Live Widget mode (Algorithms.live right-card style).
  */
 export class CinemaPlayer {
   constructor(hostEl, options = {}) {
     this.hostEl = hostEl;
+    this.compact = Boolean(options.compact);
+    this.loop = Boolean(options.loop);
     this.onBeatChange = options.onBeatChange || null;
+    this.onCanvasReady = options.onCanvasReady || null;
     this.timeline = null;
     this.currentTime = 0;
     this.isPlaying = false;
@@ -453,64 +489,25 @@ export class CinemaPlayer {
     this.lastFrameTs = null;
     this.rafId = null;
     this.lastBeatIdx = -1;
-    this.width = 800;
-    this.height = 440;
+    this.width = 640;
+    this.height = 360;
 
     this._buildDom();
     this._bindEvents();
   }
 
   _buildDom() {
-    this.stageEl = el('div', { className: 'cinema-stage' });
+    this.stageEl = el('div', { className: this.compact ? '' : 'cinema-stage' });
     this.canvas = el('canvas', { className: 'cinema-canvas' });
     this.ctx = this.canvas.getContext('2d');
 
+    if (this.compact) {
+      this.stageEl.appendChild(this.canvas);
+      this.hostEl.appendChild(this.stageEl);
+      return;
+    }
+
     this.captionEl = el('div', { className: 'cinema-caption', textContent: '' });
-
-    this.transportEl = el('div', { className: 'cinema-transport' });
-    this.playBtn = el('button', {
-      type: 'button',
-      className: 'btn btn--cyan btn--sm',
-      textContent: 'Putar',
-      onClick: () => this.togglePlay()
-    });
-    this.prevBeatBtn = el('button', {
-      type: 'button',
-      className: 'btn btn--dark btn--sm',
-      textContent: '◀ Tahap',
-      onClick: () => this.stepBeat(-1)
-    });
-    this.nextBeatBtn = el('button', {
-      type: 'button',
-      className: 'btn btn--dark btn--sm',
-      textContent: 'Tahap ▶',
-      onClick: () => this.stepBeat(1)
-    });
-    this.replayBtn = el('button', {
-      type: 'button',
-      className: 'btn btn--dark btn--sm',
-      textContent: 'Ulang',
-      onClick: () => {
-        this.seek(0);
-        if (!prefersReducedMotion()) this.play();
-      }
-    });
-
-    this.speedSelect = el(
-      'select',
-      { className: 'cinema-select', 'aria-label': 'Kecepatan animasi' },
-      [
-        el('option', { value: '0.6', textContent: '0.6× Pelan' }),
-        el('option', { value: '1', textContent: '1× Normal' }),
-        el('option', { value: '1.5', textContent: '1.5× Cepat' })
-      ]
-    );
-    this.speedSelect.value = '1';
-    this.speedSelect.addEventListener('change', () => {
-      this.speed = Number(this.speedSelect.value) || 1;
-    });
-
-    this.timeEl = el('span', { className: 'cinema-time', textContent: '0.0s / 0.0s' });
 
     this.scrubber = el('input', {
       type: 'range',
@@ -526,11 +523,71 @@ export class CinemaPlayer {
       this.seek(Number(this.scrubber.value));
     });
 
+    this.transportEl = el('div', { className: 'cinema-transport' });
+    this.startBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--sm',
+      'aria-label': 'Ke awal',
+      textContent: '|<',
+      onClick: () => {
+        this.pause();
+        this.seek(0);
+      }
+    });
+    this.prevBeatBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--sm',
+      'aria-label': 'Tahap sebelumnya',
+      textContent: '◀',
+      onClick: () => this.stepBeat(-1)
+    });
+    this.playBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--primary btn--sm',
+      textContent: 'Putar',
+      onClick: () => this.togglePlay()
+    });
+    this.nextBeatBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--sm',
+      'aria-label': 'Tahap berikutnya',
+      textContent: '▶',
+      onClick: () => this.stepBeat(1)
+    });
+    this.endBtn = el('button', {
+      type: 'button',
+      className: 'btn btn--sm',
+      'aria-label': 'Ke akhir',
+      textContent: '>|',
+      onClick: () => {
+        if (!this.timeline) return;
+        this.pause();
+        this.seek(this.timeline.duration);
+      }
+    });
+
+    this.speedSelect = el(
+      'select',
+      { className: 'studio-select', 'aria-label': 'Kecepatan' },
+      [
+        el('option', { value: '0.6', textContent: '0.6× Pelan' }),
+        el('option', { value: '1', textContent: '1× Normal' }),
+        el('option', { value: '1.6', textContent: '1.6× Cepat' })
+      ]
+    );
+    this.speedSelect.value = '1';
+    this.speedSelect.addEventListener('change', () => {
+      this.speed = Number(this.speedSelect.value) || 1;
+    });
+
+    this.timeEl = el('span', { className: 'cinema-time', textContent: '0.0s / 0.0s' });
+
     this.transportEl.append(
-      this.playBtn,
+      this.startBtn,
       this.prevBeatBtn,
+      this.playBtn,
       this.nextBeatBtn,
-      this.replayBtn,
+      this.endBtn,
       this.speedSelect,
       this.timeEl
     );
@@ -541,7 +598,7 @@ export class CinemaPlayer {
 
   _bindEvents() {
     this._resizeObserver = new ResizeObserver(() => this._resizeCanvas());
-    this._resizeObserver.observe(this.stageEl);
+    this._resizeObserver.observe(this.hostEl);
     this._resizeCanvas();
 
     this._onVisibility = () => {
@@ -552,9 +609,12 @@ export class CinemaPlayer {
 
   _resizeCanvas() {
     const rect = this.stageEl.getBoundingClientRect();
-    const cssW = Math.max(280, Math.floor(rect.width - 24));
-    const isCompact = cssW < 520;
-    const cssH = isCompact ? Math.round(cssW * 0.82) : Math.round(cssW * 0.54);
+    const pad = this.compact ? 0 : 20;
+    const cssW = Math.max(260, Math.floor(rect.width - pad));
+    const isCompactViewport = cssW < 460;
+    const cssH = this.compact
+      ? (isCompactViewport ? Math.round(cssW * 0.62) : Math.round(cssW * 0.5))
+      : (isCompactViewport ? Math.round(cssW * 0.78) : Math.round(cssW * 0.56));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     this.width = cssW;
@@ -570,12 +630,14 @@ export class CinemaPlayer {
   setTimeline(timeline, autoPlay = true) {
     this.pause();
     this.timeline = timeline;
-    this.scrubber.max = String(Math.max(0.1, timeline.duration));
+    if (this.scrubber) {
+      this.scrubber.max = String(Math.max(0.1, timeline.duration));
+    }
     this.lastBeatIdx = -1;
 
     if (prefersReducedMotion() || !autoPlay) {
       const initialStop =
-        timeline.beats && timeline.beats.length > 1 ? timeline.beats[1].end : 0;
+        timeline.beats && timeline.beats.length > 1 ? timeline.beats[1].end - 0.05 : 0;
       this.seek(Math.min(timeline.duration, initialStop));
     } else {
       this.seek(0);
@@ -586,7 +648,7 @@ export class CinemaPlayer {
   seek(timeSec) {
     if (!this.timeline) return;
     this.currentTime = Math.max(0, Math.min(this.timeline.duration, timeSec));
-    this.scrubber.value = String(this.currentTime);
+    if (this.scrubber) this.scrubber.value = String(this.currentTime);
     this.renderFrame();
   }
 
@@ -599,7 +661,6 @@ export class CinemaPlayer {
       if (this.currentTime >= beats[i].start - 0.05) curIdx = i;
     }
     const targetIdx = Math.max(0, Math.min(beats.length - 1, curIdx + delta));
-    // Jump cleanly near end of beat so state is fully settled & legible
     this.seek(Math.max(beats[targetIdx].start, beats[targetIdx].end - 0.05));
   }
 
@@ -609,7 +670,7 @@ export class CinemaPlayer {
       this.currentTime = 0;
     }
     this.isPlaying = true;
-    this.playBtn.textContent = 'Jeda';
+    if (this.playBtn) this.playBtn.textContent = 'Jeda';
     this.lastFrameTs = null;
     this.rafId = requestAnimationFrame((ts) => this._tick(ts));
   }
@@ -645,14 +706,18 @@ export class CinemaPlayer {
     this.currentTime += dt;
 
     if (this.currentTime >= this.timeline.duration) {
-      this.currentTime = this.timeline.duration;
-      this.scrubber.value = String(this.currentTime);
-      this.renderFrame();
-      this.pause();
-      return;
+      if (this.loop) {
+        this.currentTime = 0;
+      } else {
+        this.currentTime = this.timeline.duration;
+        if (this.scrubber) this.scrubber.value = String(this.currentTime);
+        this.renderFrame();
+        this.pause();
+        return;
+      }
     }
 
-    this.scrubber.value = String(this.currentTime);
+    if (this.scrubber) this.scrubber.value = String(this.currentTime);
     this.renderFrame();
     this.rafId = requestAnimationFrame((nextTs) => this._tick(nextTs));
   }
@@ -661,7 +726,9 @@ export class CinemaPlayer {
     if (!this.timeline || !this.ctx) return;
     const t = this.currentTime;
     this.timeline.render(this.ctx, this.width, this.height, t);
-    this.timeEl.textContent = `${t.toFixed(1)}s / ${this.timeline.duration.toFixed(1)}s`;
+    if (this.timeEl) {
+      this.timeEl.textContent = `${t.toFixed(1)}s / ${this.timeline.duration.toFixed(1)}s`;
+    }
 
     const beats = this.timeline.beats || [];
     let beatIdx = 0;
@@ -670,7 +737,7 @@ export class CinemaPlayer {
     }
     const activeBeat = beats[beatIdx];
     if (activeBeat) {
-      this.captionEl.textContent = activeBeat.caption;
+      if (this.captionEl) this.captionEl.textContent = activeBeat.caption;
       if (beatIdx !== this.lastBeatIdx) {
         this.lastBeatIdx = beatIdx;
         if (this.onBeatChange) this.onBeatChange(activeBeat, beatIdx);
