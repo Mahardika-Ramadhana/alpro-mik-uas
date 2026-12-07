@@ -1,0 +1,519 @@
+{
+  "appTitle": "Klinik UAS Alpro MIK",
+  "sourceCredit": "Disusun ulang secara orisinal dari materi kuliah Algoritma dan Pemrograman oleh Dr. Muhammad Fakhrurrifqi, S.Kom., M.Cs. (Prodi MIK). Seluruh skenario pasien dan rumah sakit menggunakan Data Fiktif.",
+  "pillars": [
+    {
+      "id": "searching",
+      "shortTitle": "1. Searching",
+      "title": "Searching: Linear Search vs Binary Search",
+      "priorityLabel": "Prioritas Tinggi UAS",
+      "estimatedMinutes": 4,
+      "summary": "Membandingkan pencarian berurutan (Linear) dan pencarian bagi-dua (Binary) untuk menemukan data rekam medis dengan jumlah langkah paling sedikit.",
+      "sections": [
+        {
+          "heading": "Inti Konsep (Ditulis Ulang dengan Bahasa Sederhana)",
+          "body": [
+            "Dalam manajemen informasi kesehatan, mencari satu nomor rekam medis (RM) dari ratusan berkas adalah tugas harian. Ada dua cara dasar yang sering keluar di soal algoritma:",
+            "1. Linear Search (Pencarian Berurutan): memeriksa elemen satu per satu dari indeks paling kiri (0) ke kanan. Boleh dipakai pada data acak maupun terurut. Baru bisa menyatakan 'tidak ditemukan' setelah memeriksa seluruh elemen.",
+            "2. Binary Search (Decrease and Conquer): membagi ruang pencarian menjadi dua di setiap langkah menggunakan indeks tengah mid = (low + high) // 2. Syarat mutlaknya: data HARUS sudah terurut naik. Jika nilai tengah lebih kecil dari target, separuh kiri langsung dibuang (low = mid + 1). Jika nilai tengah lebih besar, separuh kanan dibuang (high = mid - 1). Proses berhenti dan menyatakan 'tidak ditemukan' ketika low > high."
+          ],
+          "comparisonTable": {
+            "headers": ["Aspek", "Linear Search", "Binary Search"],
+            "rows": [
+              ["Syarat data", "Boleh acak atau terurut", "Wajib sudah terurut"],
+              ["Cara kerja", "Cek satu per satu dari indeks 0", "Cek tengah mid = (low + high) // 2, buang separuh"],
+              ["Jika target tidak ada", "Cek semua elemen (n langkah)", "Berhenti saat low > high (jauh lebih cepat)"],
+              ["Contoh kasus MIK", "Cari berkas acak di keranjang harian", "Cari Nomor RM di indeks katalog yang sudah urut"]
+            ]
+          }
+        },
+        {
+          "heading": "Awas Jebakan UAS",
+          "isTrap": true,
+          "body": [
+            "• Jangan langsung memakai Binary Search jika angka pada soal belum terurut! Selalu cek urutan data lebih dulu.",
+            "• Perhatikan indeks dimulai dari 0, bukan 1. Jika panjang data 9 elemen, maka awalnya low = 0 dan high = 8, sehingga mid pertama = (0 + 8) // 2 = 4.",
+            "• Jangan lupa pembagian bulat Python (//): (5 + 8) // 2 = 6, bukan 6.5."
+          ]
+        }
+      ],
+      "simulator": {
+        "type": "searching",
+        "title": "Simulasi Pencarian Nomor RM (Data Fiktif)",
+        "dataLabel": "Data Fiktif — Daftar Nomor RM Terurut",
+        "defaultArray": [104, 112, 119, 125, 138, 144, 151, 160, 175],
+        "presets": [
+          { "label": "Ketemu Cepat (138)", "target": 138 },
+          { "label": "Ketemu di Kanan (160)", "target": 160 },
+          { "label": "Tidak Ada (140)", "target": 140 }
+        ]
+      },
+      "drills": [
+        {
+          "id": "search-d1",
+          "kind": "mcq",
+          "tag": "Latihan Cepat < 3 Menit • Data Fiktif",
+          "question": "Diketahui daftar Nomor RM fiktif yang sudah terurut: [104, 112, 119, 125, 138, 144, 151, 160, 175] (indeks 0 sampai 8). Jika kita mencari 160 dengan Binary Search, nilai indeks mid dan isi datanya pada langkah ke-1 adalah...",
+          "options": [
+            "mid = 4 (nilai 138)",
+            "mid = 5 (nilai 144)",
+            "mid = 3 (nilai 125)",
+            "mid = 0 (nilai 104)"
+          ],
+          "correctIndex": 0,
+          "hints": [
+            "Rumus posisi tengah di langkah ke-1: mid = (low + high) // 2, dengan low = 0 dan high = 8.",
+            "Hitung (0 + 8) // 2 = 4. Lihat elemen pada indeks ke-4 (hitung dari 0: 104[0], 112[1], 119[2], 125[3], 138[4])."
+          ],
+          "explanation": "Benar! Pada langkah ke-1, low = 0 dan high = 8. Maka mid = (0 + 8) // 2 = 4, yang berisi 138. Karena 138 < 160, langkah berikutnya geser low = 4 + 1 = 5.",
+          "verifyAlgo": {
+            "algo": "binarySearchFirstMid",
+            "array": [104, 112, 119, 125, 138, 144, 151, 160, 175],
+            "target": 160,
+            "expectedMid": 4,
+            "expectedMidVal": 138
+          }
+        },
+        {
+          "id": "search-d2",
+          "kind": "mcq",
+          "tag": "Lanjutan Langkah • Data Fiktif",
+          "question": "Masih pada daftar [104, 112, 119, 125, 138, 144, 151, 160, 175]. Total langkah perbandingan yang dibutuhkan Binary Search untuk menemukan 160 adalah...",
+          "options": [
+            "2 langkah",
+            "3 langkah",
+            "4 langkah",
+            "8 langkah"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Langkah 1 cek mid=4 (138 < 160 → low=5). Lanjutkan dengan low=5, high=8.",
+            "Langkah 2: mid=(5+8)//2=6 (151 < 160 → low=7). Langkah 3: mid=(7+8)//2=7 (160 == 160)."
+          ],
+          "explanation": "Tepat! Langkah 1 cek indeks 4 (138), Langkah 2 cek indeks 6 (151), Langkah 3 cek indeks 7 (160). Total 3 langkah (bandingkan dengan Linear Search yang butuh 8 langkah).",
+          "verifyAlgo": {
+            "algo": "binarySearchComparisons",
+            "array": [104, 112, 119, 125, 138, 144, 151, 160, 175],
+            "target": 160,
+            "expectedComparisons": 3,
+            "expectedFoundIndex": 7
+          }
+        },
+        {
+          "id": "search-d3",
+          "kind": "mcq",
+          "tag": "Kasus Tidak Ditemukan • Data Fiktif",
+          "question": "Jika target yang dicari adalah 140 (tidak ada di daftar [104, 112, 119, 125, 138, 144, 151, 160, 175]), kapan Binary Search berhenti dan menyatakan data tidak ditemukan?",
+          "options": [
+            "Saat nilai pertama lebih besar dari target",
+            "Saat kondisi low > high (batas kiri melewati batas kanan)",
+            "Saat jumlah langkah mencapai panjang seluruh daftar (9 langkah)",
+            "Saat mid bernilai genap"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Perhatikan syarat loop Binary Search: while low <= high.",
+            "Begitu ruang pencarian habis, nilai low akan lebih besar daripada high (atau high < low)."
+          ],
+          "explanation": "Benar! Pada kasus target 140: Langkah 1 (mid=4, 138<140 → low=5), Langkah 2 (mid=6, 151>140 → high=5), Langkah 3 (mid=5, 144>140 → high=4). Karena low=5 > high=4, ruang pencarian kosong dan algoritma berhenti.",
+          "verifyAlgo": {
+            "algo": "binarySearchComparisons",
+            "array": [104, 112, 119, 125, 138, 144, 151, 160, 175],
+            "target": 140,
+            "expectedComparisons": 3,
+            "expectedFoundIndex": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "sorting",
+      "shortTitle": "2. Sorting",
+      "title": "Sorting: Selection, Insertion, Bubble & Merge",
+      "priorityLabel": "Prioritas Tinggi UAS",
+      "estimatedMinutes": 5,
+      "summary": "Memahami perbedaan hasil tiap pass (langkah) pada algoritma pengurutan agar tidak tertukar saat menelusuri data di kertas UAS.",
+      "sections": [
+        {
+          "heading": "Peta Anti-Tertukar 4 Algoritma Sorting",
+          "body": [
+            "Di soal UAS algoritma, kita sering diminta menuliskan kondisi daftar angka setelah Pass 1, Pass 2, atau Pass 3. Kuncinya adalah mengenali ciri khas Pass 1 masing-masing metode:",
+            "• Selection Sort: cari nilai paling kecil dari seluruh sisa kanan, lalu tukar satu kali ke posisi depan. (Bagian kiri yang sudah rapi berisi nilai-nilai terkecil final.)",
+            "• Insertion Sort: ambil satu kartu/angka berikutnya (mulai indeks 1), lalu sisipkan ke posisi yang tepat di bagian kiri yang sudah terurut dengan menggeser angka lebih besar ke kanan.",
+            "• Bubble Sort: bandingkan pasangan bersebelahan dari kiri ke kanan dan tukar jika salah urut. Setelah Pass 1, elemen paling besar pasti sudah berada di paling kanan.",
+            "• Merge Sort (Divide & Conquer): pecah daftar menjadi dua bagian hingga berukuran 1, lalu gabungkan (merge) sambil mengurutkan. Quick Sort juga memakai strategi Divide & Conquer dengan memilih pivot."
+          ],
+          "comparisonTable": {
+            "headers": ["Algoritma", "Strategi", "Ciri Pass 1 pada [7, 3, 9, 2, 5]"],
+            "rows": [
+              ["Selection Sort", "Pilih terkecil, tukar ke depan", "[2, 3, 9, 7, 5] (2 tukar dengan 7)"],
+              ["Insertion Sort", "Sisipkan indeks 1 ke kiri", "[3, 7, 9, 2, 5] (3 disisipkan sebelum 7)"],
+              ["Bubble Sort", "Tukar bersebelahan, terbesar ke kanan", "[3, 7, 2, 5, 9] (9 mengapung ke kanan)"],
+              ["Merge Sort", "Divide and Conquer", "Pecah [7, 3] & [9, 2, 5] lalu merge terurut"]
+            ]
+          }
+        },
+        {
+          "heading": "Awas Jebakan UAS",
+          "isTrap": true,
+          "body": [
+            "• Kesalahan paling umum: mengira Selection Sort dan Insertion Sort menghasilkan urutan yang sama di Pass 1–2. Selalu ingat: Selection Sort melihat seluruh kanan mencari nilai minimum global sisa, sedangkan Insertion Sort hanya mengurus elemen ke-i dan memasukkannya ke kiri.",
+            "• Pada Insertion Sort, elemen pertama (indeks 0) dianggap sudah terurut, sehingga Pass 1 dimulai dari indeks 1."
+          ]
+        }
+      ],
+      "simulator": {
+        "type": "sorting",
+        "title": "Simulasi Pengurutan Lama Rawat Pasien (Data Fiktif, satuan hari)",
+        "dataLabel": "Data Fiktif — Lama Rawat (LOS) 5 Pasien",
+        "presets": [
+          { "label": "Kasus Latihan [7, 3, 9, 2, 5]", "array": [7, 3, 9, 2, 5] },
+          { "label": "Kasus Poli [8, 4, 6, 1, 5]", "array": [8, 4, 6, 1, 5] },
+          { "label": "Hampir Urut [2, 3, 6, 5, 8]", "array": [2, 3, 6, 5, 8] }
+        ]
+      },
+      "drills": [
+        {
+          "id": "sort-d1",
+          "kind": "mcq",
+          "tag": "Jejak Pass Selection Sort • Data Fiktif",
+          "question": "Data fiktif lama rawat pasien: [8, 4, 6, 1, 5]. Jika diurutkan naik dengan Selection Sort, kondisi array tepat setelah Pass 1 selesai adalah...",
+          "options": [
+            "[4, 8, 6, 1, 5]",
+            "[1, 4, 6, 8, 5]",
+            "[4, 6, 1, 5, 8]",
+            "[1, 8, 4, 6, 5]"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Selection Sort Pass 1 mencari nilai terkecil dari seluruh daftar [8, 4, 6, 1, 5].",
+            "Nilai terkecil adalah 1 (indeks 3). Tukar posisi 1 dengan elemen pertama yaitu 8 (indeks 0)."
+          ],
+          "explanation": "Benar! Di Pass 1, nilai minimum adalah 1 (indeks 3). Setelah ditukar dengan elemen di indeks 0 (8), hasilnya menjadi [1, 4, 6, 8, 5].",
+          "verifyAlgo": {
+            "algo": "selectionSortPass",
+            "array": [8, 4, 6, 1, 5],
+            "passIndex": 0,
+            "expectedArray": [1, 4, 6, 8, 5]
+          }
+        },
+        {
+          "id": "sort-d2",
+          "kind": "mcq",
+          "tag": "Jejak Pass Insertion Sort • Data Fiktif",
+          "question": "Masih data fiktif [8, 4, 6, 1, 5]. Jika diurutkan naik dengan Insertion Sort, kondisi array tepat setelah Pass 2 selesai (menyisipkan elemen indeks ke-2 yaitu 6) adalah...",
+          "options": [
+            "[4, 8, 6, 1, 5]",
+            "[4, 6, 8, 1, 5]",
+            "[1, 4, 6, 8, 5]",
+            "[6, 4, 8, 1, 5]"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Pass 1 menyisipkan 4 ke depan 8 → [4, 8, 6, 1, 5].",
+            "Pass 2 mengambil key = 6 (indeks 2), membandingkan dengan 8 (geser 8 ke kanan), lalu membandingkan dengan 4 (berhenti, sisipkan 6 di indeks 1)."
+          ],
+          "explanation": "Tepat! Pass 1 menghasilkan [4, 8, 6, 1, 5]. Pass 2 menyisipkan 6 di antara 4 dan 8 sehingga menjadi [4, 6, 8, 1, 5]. Perhatikan angka 1 dan 5 di kanan belum disentuh sama sekali.",
+          "verifyAlgo": {
+            "algo": "insertionSortPass",
+            "array": [8, 4, 6, 1, 5],
+            "passIndex": 1,
+            "expectedArray": [4, 6, 8, 1, 5]
+          }
+        },
+        {
+          "id": "sort-d3",
+          "kind": "mcq",
+          "tag": "Strategi Sorting",
+          "question": "Di antara pasangan algoritma pengurutan berikut, manakah yang menggunakan strategi Divide and Conquer?",
+          "options": [
+            "Bubble Sort dan Selection Sort",
+            "Insertion Sort dan Bubble Sort",
+            "Merge Sort dan Quick Sort",
+            "Linear Search dan Selection Sort"
+          ],
+          "correctIndex": 2,
+          "hints": [
+            "Divide and Conquer memecah masalah besar menjadi submasalah lebih kecil secara rekursif lalu menggabungkannya.",
+            "Ingat contoh di materi kuliah Strategi Algoritma: Brute Force (Bubble, Selection) vs Divide and Conquer (...)."
+          ],
+          "explanation": "Benar! Merge Sort dan Quick Sort bekerja dengan memecah daftar menjadi sub-daftar lebih kecil secara rekursif (Divide & Conquer). Bubble Sort dan Selection Sort termasuk pendekatan Brute Force."
+        }
+      ]
+    },
+    {
+      "id": "strategies",
+      "shortTitle": "3. Strategi",
+      "title": "4 Strategi Algoritma & Kasus Audit RME",
+      "priorityLabel": "Prioritas Tinggi UAS",
+      "estimatedMinutes": 6,
+      "summary": "Menguasai cara kerja Brute Force, Greedy, Divide & Conquer, dan Dynamic Programming (DP) serta membedakan kapan Greedy gagal mencapai hasil optimal.",
+      "sections": [
+        {
+          "heading": "4 Strategi Algoritma + 8 Kriteria Solusi",
+          "body": [
+            "Sebuah solusi algoritma dinilai dari 8 kriteria: Benar (sesuai spesifikasi), Optimal (terbaik menurut ukuran tertentu), Efisien (hemat waktu/memori/langkah), Robust (tahan input aneh), Scalable (tetap baik saat data membesar), Maintainable (mudah dirawat), Readable (mudah dibaca), dan Reusable (bisa dipakai ulang).",
+            "Empat strategi utama penyelesaian masalah:",
+            "1. Brute Force: memeriksa semua kemungkinan kandidat secara sistematis. Pasti benar & optimal jika seluruh kemungkinan dicek, tetapi lambat saat jumlah data membesar (eksponensial).",
+            "2. Greedy (Rakus): selalu mengambil pilihan yang tampak paling untung saat itu (misalnya rasio poin/waktu terbesar atau koin terbesar). Cepat dan sederhana, TETAPI tidak selalu menghasilkan solusi paling optimal secara keseluruhan!",
+            "3. Divide and Conquer: membagi masalah menjadi submasalah independen yang lebih kecil, menyelesaikan tiap bagian secara rekursif, lalu menggabungkan hasilnya. Kelemahan: jika submasalahnya tumpang tindih (berulang), pekerjaan dihitung berkali-kali.",
+            "4. Dynamic Programming (DP): memecahkan masalah secara bertahap dan menyimpan hasil submasalah ke dalam tabel (memoization/tabulasi) agar tidak dihitung ulang. Hasilnya optimal dan sistematis, dengan rumus transisi 0/1 Knapsack: DP[i][w] = max(DP[i-1][w], DP[i-1][w - W_i] + P_i)."
+          ],
+          "comparisonTable": {
+            "headers": ["Strategi", "Kelebihan Utama", "Kelemahan Utama", "Contoh Kasus Kuliah"],
+            "rows": [
+              ["Brute Force", "Mudah dirancang, menjamin optimal jika semua dicek", "Mahal jika kombinasi banyak (2ⁿ)", "Cek semua kombinasi Audit RME, Bubble/Selection Sort"],
+              ["Greedy", "Sangat cepat dan mudah diikuti", "Pilihan lokal terbaik belum tentu optimal global", "Rasio Knapsack (7 vs 8 poin), Minimum Card (3 vs 2 kartu)"],
+              ["Divide & Conquer", "Efisien memecah masalah independen", "Overhead rekursi; boros jika submasalah tumpang tindih", "Merge Sort, Quick Sort, pohon keputusan"],
+              ["Dynamic Programming", "Menjamin optimal & tidak menghitung ulang submasalah", "Butuh memori tambahan untuk tabel DP", "Tabel DP Audit RME, Coin Change, Fibonacci memoized"]
+            ]
+          }
+        },
+        {
+          "heading": "Awas Jebakan UAS (Terutama Kasus Audit RME & Permainan Kartu)",
+          "isTrap": true,
+          "body": [
+            "• Jangan mengira Greedy selalu menang! Pada kasus 0/1 Knapsack Audit RME (batas 6 jam: Poli A=4 jam/5 poin, Poli B=3 jam/4 poin, Poli C=2 jam/3 poin), Greedy memilih rasio tertinggi C (1.50) lalu B (1.33) sehingga total hanya 7 poin (5 jam). Padahal solusi optimal (Brute Force / DP) adalah A + C = 8 poin (6 jam).",
+            "• Sama halnya di Minimum Card Challenge Fase 3 (kartu [1, 3, 4, 6, 8, 9], target 14): Greedy mengambil 9 + 4 + 1 (3 kartu), padahal DP menemukan 8 + 6 (hanya 2 kartu!).",
+            "• Saat membaca Tabel DP 2D DP[i][w]: baris i adalah item ke-i, kolom w adalah batas kapasitas sementara (0 sampai kapasitas maksimal). Jika bobot item lebih besar dari w, langsung salin angka di atasnya: DP[i-1][w]."
+          ]
+        }
+      ],
+      "simulator": {
+        "type": "strategy",
+        "title": "Laboratorium Strategi Algoritma (3 Kasus Kuliah • Data Fiktif)",
+        "dataLabel": "Data Fiktif — Audit RME, Kartu, dan Jadwal"
+      },
+      "drills": [
+        {
+          "id": "strat-d1",
+          "kind": "mcq",
+          "tag": "Audit Rekam Medis (0/1 Knapsack) • Data Fiktif",
+          "question": "Dalam Audit RME (Data Fiktif) batas waktu 6 jam: Poli A (4 jam, 5 poin), Poli B (3 jam, 4 poin), Poli C (2 jam, 3 poin). Mengapa strategi Greedy berdasarkan rasio Poin/Waktu gagal mendapatkan poin maksimum?",
+          "options": [
+            "Karena Greedy memilih Poli A lebih dulu",
+            "Karena Greedy mengambil C (rasio 1.50) dan B (rasio 1.33) sehingga tersisa 1 jam yang tidak cukup untuk A (4 jam), hasilnya 7 poin (kalah dari optimal A + C = 8 poin)",
+            "Karena waktu Poli C lebih besar dari batas 6 jam",
+            "Karena Brute Force tidak mengecek kombinasi A + C"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Hitung rasio Poin/Waktu tiap poli: C = 3/2 = 1.50, B = 4/3 = 1.33, A = 5/4 = 1.25.",
+            "Greedy memilih C (sisa 4 jam), lalu B (sisa 1 jam). Poli A butuh 4 jam sehingga ditolak. Total Greedy = 3 + 4 = 7 poin, padahal A + C muat pas 6 jam dengan 5 + 3 = 8 poin."
+          ],
+          "explanation": "Tepat sekali! Greedy terjebak pilihan lokal berasio tertinggi (C + B = 7 poin, sisa 1 jam terbuang), sedangkan kombinasi A + C memanfaatkan tepat 6 jam untuk menghasilkan 8 poin.",
+          "verifyAlgo": {
+            "algo": "knapsack01",
+            "items": [
+              { "id": "C", "label": "Poli C", "weight": 2, "value": 3 },
+              { "id": "B", "label": "Poli B", "weight": 3, "value": 4 },
+              { "id": "A", "label": "Poli A", "weight": 4, "value": 5 }
+            ],
+            "capacity": 6,
+            "expectedGreedyValue": 7,
+            "expectedDpValue": 8
+          }
+        },
+        {
+          "id": "strat-d2",
+          "kind": "mcq",
+          "tag": "Membaca Tabel DP 2D • Data Fiktif",
+          "question": "Pada pengisian tabel DP Audit RME dengan urutan baris: baris 1 = C(2 jam, 3 poin), baris 2 = B(3 jam, 4 poin), baris 3 = A(4 jam, 5 poin). Berapakah nilai sel DP[3][6] (baris A, kolom kapasitas 6 jam)?",
+          "options": [
+            "5",
+            "7",
+            "8",
+            "9"
+          ],
+          "correctIndex": 2,
+          "hints": [
+            "Gunakan rumus: DP[3][6] = max(DP[2][6], DP[2][6 - 4] + 5).",
+            "Dari baris B (baris 2): DP[2][6] = 7 (dari B+C) dan DP[2][2] = 3 (dari C). Jadi max(7, 3 + 5) = 8."
+          ],
+          "explanation": "Benar! Tidak ambil A memberi DP[2][6] = 7, sedangkan ambil A memberi DP[2][2] + 5 = 3 + 5 = 8. Nilai maksimumnya 8 (diperoleh dari Poli A + Poli C).",
+          "verifyAlgo": {
+            "algo": "knapsackCell",
+            "items": [
+              { "id": "C", "label": "Poli C", "weight": 2, "value": 3 },
+              { "id": "B", "label": "Poli B", "weight": 3, "value": 4 },
+              { "id": "A", "label": "Poli A", "weight": 4, "value": 5 }
+            ],
+            "capacity": 6,
+            "row": 3,
+            "col": 6,
+            "expectedCellValue": 8
+          }
+        },
+        {
+          "id": "strat-d3",
+          "kind": "mcq",
+          "tag": "Minimum Card Challenge (Greedy vs DP)",
+          "question": "Pada tantangan kartu [1, 3, 4, 6, 8, 9] (setiap kartu hanya boleh dipakai 1 kali) untuk mencapai tepat TARGET = 14 dengan kartu sesedikit mungkin, bagaimana perbandingan hasil Greedy dan solusi Optimal (DP)?",
+          "options": [
+            "Greedy 2 kartu (8 + 6), DP 3 kartu (9 + 4 + 1)",
+            "Greedy 3 kartu (9 + 4 + 1), DP 2 kartu (8 + 6)",
+            "Keduanya sama-sama butuh 3 kartu",
+            "Target 14 tidak bisa dibentuk dari kartu tersebut"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Greedy selalu mengambil kartu terbesar yang muat: mulai dari 9 (sisa 5), lalu 4 (sisa 1), lalu 1 (sisa 0).",
+            "Bisakah target 14 dibentuk hanya dengan 2 kartu dari daftar [1, 3, 4, 6, 8, 9]?"
+          ],
+          "explanation": "Benar! Greedy mengambil 9 + 4 + 1 = 14 (3 kartu), sedangkan Dynamic Programming menemukan pasangan 8 + 6 = 14 yang hanya memakai 2 kartu.",
+          "verifyAlgo": {
+            "algo": "minCards",
+            "cards": [1, 3, 4, 6, 8, 9],
+            "target": 14,
+            "expectedGreedyCount": 3,
+            "expectedDpCount": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "coding",
+      "shortTitle": "4. Mini-Kode",
+      "title": "Mini-Pemrograman Python, Tracing & Debugging",
+      "priorityLabel": "Porsi Kecil UAS — Jangan Hilang Poin",
+      "estimatedMinutes": 5,
+      "summary": "Intisari sintaks Python, pembacaan output loop/fungsi/rekursif, jenis error, dan perancangan test case agar porsi pemrograman di UAS tetap 100% aman.",
+      "sections": [
+        {
+          "heading": "4 Pola Python yang Paling Sering Keluar saat Tracing",
+          "body": [
+            "1. Percabangan if / elif / else: hanya cabang PERTAMA yang bernilai benar yang dijalankan. Urutan syarat penting (misal cek >= 80 dulu sebelum >= 70, agar nilai 85 tidak nyangkut di >= 70).",
+            "2. range(start, stop, step): nilai stop TIDAK PERNAH IKUT! Contoh: range(1, 5) hanya menghasilkan 1, 2, 3, 4 (bukan 5). Jika step negatif seperti range(6, 1, -2), nilainya turun: 6, 4, 2.",
+            "3. break vs continue + cabang else pada loop: break menghentikan loop seketika (cabang else loop TIDAK dijalankan); continue hanya melompati sisa kode pada putaran saat itu lalu lanjut putaran berikutnya (cabang else loop TETAP dijalankan saat loop selesai normal).",
+            "4. Fungsi (def + return) & Rekursif: variabel di dalam fungsi bersifat lokal (perubahan angka di dalam fungsi tidak mengubah variabel luar kecuali di-return; namun mutasi isi list seperti lst[0] += 10 mengubah list aslinya). Fungsi rekursif wajib punya Basis (syarat berhenti) dan Rekurens (memanggil dirinya dengan input lebih kecil)."
+          ]
+        },
+        {
+          "heading": "Debugging & Test Case (Materi Pertemuan 8)",
+          "body": [
+            "• 4 Jenis Error: (1) Syntax Error (salah ketik aturan Python, misal lupa tanda titik dua ':' atau kurung belum tutup), (2) Runtime Error (program berhenti di tengah jalan, misal bagi nol ZeroDivisionError, indeks list kelewat IndexError, atau int('abc') ValueError), (3) Logic Error (program jalan tanpa crash tapi rumusnya salah, misal range(1, 5) untuk cetak 1–5 atau a + b / 2 tanpa kurung untuk rata-rata), (4) Semantic Error (salah memakai variabel atau kondisi tumpang tindih).",
+            "• Strategi Data Uji (Test Case): selalu uji 3 kelompok — Normal (misal nilai 80 untuk aturan lulus ≥ 60), Boundary/Batas (59, 60, 61, 0, 100), dan Invalid (misal -5, 120, atau teks) untuk memastikan program menolak input di luar rentang."
+          ]
+        },
+        {
+          "heading": "Awas Jebakan di Slide Kuliah (Sudah Dikoreksi)",
+          "isTrap": true,
+          "body": [
+            "Jika kamu membuka file PPT dosen secara langsung, perhatikan 4 hal yang memang perlu disesuaikan saat dijalankan di Python 3:",
+            "• Persen: penulisan '5% * penghasilan' di slide adalah typo matematis; di Python '%' adalah sisa bagi (modulo). Penulisan yang benar adalah 0.05 * penghasilan.",
+            "• Pembagian integer: di slide Debugging ada (4 // 3) yang menghasilkan 1 (pembulatan ke bawah). Untuk volume pecahan, gunakan 4 / 3.",
+            "• Sisa contoh C++: beberapa slide Subprogram & Debugging masih memakai '//', '{ }', atau ';'. Di Python komentar memakai '#', dan blok memakai titik dua ':' plus indentasi spasi.",
+            "• Catatan deret Fibonacci di slide tertulis '0, 1, 1, 2, 3, 5, 8, 11, 19' — setelah 8 seharusnya 13 (5 + 8) dan 21 (8 + 13)."
+          ]
+        }
+      ],
+      "drills": [
+        {
+          "id": "code-d1",
+          "kind": "mcq",
+          "tag": "PRIMM Predict • Data Fiktif (Kategori BOR)",
+          "question": "Tebak output yang dicetak oleh potongan kode Python berikut:",
+          "python_code": "bor = 82\nif bor >= 60:\n    status = \"Ideal\"\nelif bor >= 80:\n    status = \"Tinggi\"\nelse:\n    status = \"Rendah\"\nprint(status)",
+          "expected_output": "Ideal",
+          "options": [
+            "Tinggi",
+            "Ideal",
+            "Rendah",
+            "Ideal dan Tinggi"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Python memeriksa kondisi if/elif dari atas ke bawah dan langsung berhenti di cabang pertama yang benar.",
+            "Apakah 82 >= 60 bernilai True?"
+          ],
+          "explanation": "Output-nya 'Ideal'! Ini contoh Semantic/Logic Error (urutan percabangan tumpang tindih): karena 82 >= 60 sudah True di cabang pertama, cabang elif bor >= 80 tidak pernah diperiksa. Solusinya: cek bor > 85 atau bor >= 80 lebih dulu sebelum >= 60."
+        },
+        {
+          "id": "code-d2",
+          "kind": "mcq",
+          "tag": "PRIMM Predict • Loop, Continue & Else",
+          "question": "Perhatikan kode pemeriksaan kode poli fiktif berikut. Apa output persisnya?",
+          "python_code": "kode = \"A0B0C\"\nhasil = \"\"\nfor huruf in kode:\n    if huruf == \"0\":\n        continue\n    hasil += huruf\nelse:\n    hasil += \"!\"\nprint(hasil)",
+          "expected_output": "ABC!",
+          "options": [
+            "ABC",
+            "ABC!",
+            "A",
+            "A!"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "continue melewati huruf '0', bukan menghentikan loop.",
+            "Karena loop selesai normal tanpa terkena break, apakah cabang else ikut berjalan?"
+          ],
+          "explanation": "Output-nya 'ABC!'. Huruf '0' dilewati oleh continue, dan karena for selesai normal tanpa break, cabang else tetap dijalankan dan menambahkan '!'."
+        },
+        {
+          "id": "code-d3",
+          "kind": "mcq",
+          "tag": "PRIMM Predict • Rekursif Sederhana",
+          "question": "Apa nilai yang dicetak oleh fungsi rekursif berikut?",
+          "python_code": "def hitung(n):\n    if n <= 1:\n        return 1\n    return n + hitung(n - 1)\n\nprint(hitung(4))",
+          "expected_output": "10",
+          "options": [
+            "4",
+            "9",
+            "10",
+            "24"
+          ],
+          "correctIndex": 2,
+          "hints": [
+            "Telusuri dari bawah: hitung(1) mengembalikan 1 (basis).",
+            "hitung(2) = 2 + 1 = 3; hitung(3) = 3 + 3 = 6; hitung(4) = 4 + 6 = ..."
+          ],
+          "explanation": "Output-nya 10! Karena tandanya tambah (+), bukan kali (*): 4 + 3 + 2 + 1 = 10."
+        },
+        {
+          "id": "code-d4",
+          "kind": "parsons",
+          "tag": "Susun Blok Tanpa Ketik (2D Parsons) • Data Fiktif",
+          "question": "Susun dan atur indentasi blok Python di bawah ini agar menjadi fungsi klasifikasi suhu pasien (Data Fiktif): cetak 'Demam' jika suhu >= 37.5, dan 'Normal' jika di bawah itu. (Tekan ▲/▼ untuk urutkan, →/← untuk indentasi.)",
+          "blocks": [
+            { "id": "b1", "code": "def cek_suhu(suhu):", "indent": 0 },
+            { "id": "b2", "code": "if suhu >= 37.5:", "indent": 1 },
+            { "id": "b3", "code": "return \"Demam\"", "indent": 2 },
+            { "id": "b4", "code": "else:", "indent": 1 },
+            { "id": "b5", "code": "return \"Normal\"", "indent": 2 }
+          ],
+          "initialOrder": ["b2", "b1", "b4", "b3", "b5"],
+          "initialIndents": [0, 0, 0, 0, 0],
+          "python_code": "def cek_suhu(suhu):\n    if suhu >= 37.5:\n        return \"Demam\"\n    else:\n        return \"Normal\"\nprint(cek_suhu(38.0), cek_suhu(36.5))",
+          "expected_output": "Demam Normal",
+          "hints": [
+            "Baris paling atas harus definisi fungsi (def cek_suhu(suhu):) dengan indentasi 0.",
+            "if dan else sejajar di indentasi 1; kedua baris return berada di dalam blok if/else pada indentasi 2."
+          ],
+          "explanation": "Mantap! Urutan dan indentasi blok sudah tepat: def (level 0) → if/else (level 1) → return (level 2)."
+        },
+        {
+          "id": "code-d5",
+          "kind": "parsons",
+          "tag": "Susun Blok Tanpa Ketik (2D Parsons) • Data Fiktif",
+          "question": "Susun blok Python untuk menghitung berapa banyak pasien fiktif yang lama rawatnya lebih dari 5 hari dari sebuah list:",
+          "blocks": [
+            { "id": "p1", "code": "lama_rawat = [3, 7, 2, 8, 5]", "indent": 0 },
+            { "id": "p2", "code": "jumlah = 0", "indent": 0 },
+            { "id": "p3", "code": "for hari in lama_rawat:", "indent": 0 },
+            { "id": "p4", "code": "if hari > 5:", "indent": 1 },
+            { "id": "p5", "code": "jumlah += 1", "indent": 2 },
+            { "id": "p6", "code": "print(jumlah)", "indent": 0 }
+          ],
+          "initialOrder": ["p2", "p1", "p4", "p3", "p6", "p5"],
+          "initialIndents": [0, 0, 0, 0, 0, 0],
+          "python_code": "lama_rawat = [3, 7, 2, 8, 5]\njumlah = 0\nfor hari in lama_rawat:\n    if hari > 5:\n        jumlah += 1\nprint(jumlah)",
+          "expected_output": "2",
+          "hints": [
+            "Siapkan list lama_rawat dan jumlah = 0 dulu di indentasi 0 sebelum loop for.",
+            "if berada di dalam for (indentasi 1), jumlah += 1 di dalam if (indentasi 2), dan print(jumlah) kembali ke luar loop (indentasi 0)."
+          ],
+          "explanation": "Tepat! Dari [3, 7, 2, 8, 5], yang lebih dari 5 hanya 7 dan 8 sehingga print(jumlah) menghasilkan 2."
+        }
+      ]
+    }
+  ]
+}

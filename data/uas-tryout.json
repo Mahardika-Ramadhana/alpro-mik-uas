@@ -1,0 +1,228 @@
+{
+  "title": "Simulasi Tenang: 4 Soal Mirip UAS",
+  "subtitle": "Tanpa timer, tanpa penilaian publik. Fokus menguasai pola 4 soal utama: Searching, Sorting, Strategi Algoritma, dan Mini-Kode/Debugging.",
+  "dataNotice": "Semua angka pasien, nomor RM, poli, dan BOR pada tryout ini adalah Data Fiktif.",
+  "questions": [
+    {
+      "id": "uas-q1",
+      "number": 1,
+      "topic": "Searching (Binary Search vs Linear Search)",
+      "pillarRef": "searching",
+      "scenarioBadge": "Data Fiktif • Indeks Katalog RM",
+      "prompt": "Diketahui daftar 9 Nomor RM fiktif yang sudah terurut naik: [201, 214, 220, 235, 248, 256, 270, 282, 295] (indeks 0 sampai 8). Target yang dicari adalah 270.",
+      "parts": [
+        {
+          "id": "uas-q1-a",
+          "question": "Bagian A: Pada langkah ke-1 Binary Search, nilai indeks mid dan elemen yang diperiksa adalah...",
+          "options": [
+            "mid = 4 (nilai 248)",
+            "mid = 5 (nilai 256)",
+            "mid = 3 (nilai 235)",
+            "mid = 4 (nilai 235)"
+          ],
+          "correctIndex": 0,
+          "hints": [
+            "Awalnya low = 0 dan high = 8.",
+            "mid = (0 + 8) // 2 = 4. Cek elemen indeks ke-4 (hitung dari 0)."
+          ],
+          "explanation": "Langkah 1: mid = (0 + 8) // 2 = 4, elemen pada indeks 4 adalah 248.",
+          "verifyAlgo": {
+            "algo": "binarySearchFirstMid",
+            "array": [201, 214, 220, 235, 248, 256, 270, 282, 295],
+            "target": 270,
+            "expectedMid": 4,
+            "expectedMidVal": 248
+          }
+        },
+        {
+          "id": "uas-q1-b",
+          "question": "Bagian B: Berapa total langkah perbandingan Binary Search untuk menemukan 270, dibandingkan Linear Search?",
+          "options": [
+            "Binary Search 2 langkah; Linear Search 7 langkah",
+            "Binary Search 3 langkah; Linear Search 7 langkah",
+            "Binary Search 4 langkah; Linear Search 6 langkah",
+            "Binary Search 7 langkah; Linear Search 2 langkah"
+          ],
+          "correctIndex": 0,
+          "hints": [
+            "Setelah Langkah 1 (248 < 270), low menjadi 4 + 1 = 5 dan high tetap 8.",
+            "Langkah 2: mid = (5 + 8) // 2 = 6. Berapa isi indeks 6?"
+          ],
+          "explanation": "Langkah 1 cek indeks 4 (248). Langkah 2 mid = (5 + 8) // 2 = 6, indeks 6 adalah 270 — langsung ketemu dalam 2 langkah! Sedangkan Linear Search memeriksa indeks 0..6 (7 langkah).",
+          "verifyAlgo": {
+            "algo": "binaryAndLinearCompare",
+            "array": [201, 214, 220, 235, 248, 256, 270, 282, 295],
+            "target": 270,
+            "expectedBinaryComparisons": 2,
+            "expectedLinearComparisons": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "uas-q2",
+      "number": 2,
+      "topic": "Sorting (Jejak Pass Selection & Insertion Sort)",
+      "pillarRef": "sorting",
+      "scenarioBadge": "Data Fiktif • Lama Rawat Inap (Hari)",
+      "prompt": "Diketahui data fiktif lama rawat 5 pasien: [7, 3, 9, 2, 5]. Kamu diminta mengurutkan dari terkecil ke terbesar.",
+      "parts": [
+        {
+          "id": "uas-q2-a",
+          "question": "Bagian A: Dengan Selection Sort, bagaimana susunan data tepat setelah Pass 1 dan Pass 2?",
+          "options": [
+            "Pass 1: [3, 7, 9, 2, 5] | Pass 2: [2, 3, 7, 9, 5]",
+            "Pass 1: [2, 3, 9, 7, 5] | Pass 2: [2, 3, 9, 7, 5]",
+            "Pass 1: [2, 3, 9, 7, 5] | Pass 2: [2, 3, 5, 7, 9]",
+            "Pass 1: [3, 7, 2, 5, 9] | Pass 2: [3, 2, 5, 7, 9]"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Pass 1 mencari minimum dari [7, 3, 9, 2, 5] yaitu 2 (indeks 3), lalu tukar dengan 7 (indeks 0).",
+            "Pass 2 mencari minimum dari sisa indeks 1..4 yaitu [3, 9, 7, 5]. Nilai terkecilnya 3, sudah di posisi indeks 1!"
+          ],
+          "explanation": "Benar! Pass 1 menukar 2 dan 7 → [2, 3, 9, 7, 5]. Pada Pass 2, elemen minimum sisa [3, 9, 7, 5] adalah 3 yang sudah berada di indeks 1, jadi susunannya tetap [2, 3, 9, 7, 5].",
+          "verifyAlgo": {
+            "algo": "selectionSortMultiPass",
+            "array": [7, 3, 9, 2, 5],
+            "expectedPasses": [
+              [2, 3, 9, 7, 5],
+              [2, 3, 9, 7, 5]
+            ]
+          }
+        },
+        {
+          "id": "uas-q2-b",
+          "question": "Bagian B: Dengan Insertion Sort pada data awal yang sama [7, 3, 9, 2, 5], bagaimana susunan data tepat setelah Pass 3?",
+          "options": [
+            "[2, 3, 7, 9, 5]",
+            "[2, 3, 5, 7, 9]",
+            "[3, 7, 9, 2, 5]",
+            "[2, 3, 9, 7, 5]"
+          ],
+          "correctIndex": 0,
+          "hints": [
+            "Pass 1 sisipkan 3 → [3, 7, 9, 2, 5]. Pass 2 cek 9 → [3, 7, 9, 2, 5].",
+            "Pass 3 mengambil key = 2 (indeks 3) dan menyisipkannya ke posisi paling depan sebelum 3, 7, 9."
+          ],
+          "explanation": "Tepat! Pass 1: [3, 7, 9, 2, 5]; Pass 2: [3, 7, 9, 2, 5]; Pass 3: key=2 disisipkan ke indeks 0 → [2, 3, 7, 9, 5] (angka 5 baru masuk di Pass 4).",
+          "verifyAlgo": {
+            "algo": "insertionSortPass",
+            "array": [7, 3, 9, 2, 5],
+            "passIndex": 2,
+            "expectedArray": [2, 3, 7, 9, 5]
+          }
+        }
+      ]
+    },
+    {
+      "id": "uas-q3",
+      "number": 3,
+      "topic": "Strategi Algoritma (Greedy vs Dynamic Programming)",
+      "pillarRef": "strategies",
+      "scenarioBadge": "Data Fiktif • Audit Berkas RME (Kapasitas 8 Jam)",
+      "prompt": "Seorang petugas MIK memiliki waktu maksimal 8 jam untuk mengaudit berkas dari 3 poli (Data Fiktif, setiap poli maksimal dipilih 1 kali): Poli P (waktu 3 jam, poin 6), Poli Q (waktu 4 jam, poin 7), Poli R (waktu 4 jam, poin 7).",
+      "parts": [
+        {
+          "id": "uas-q3-a",
+          "question": "Bagian A: Jika memakai strategi Greedy berdasarkan rasio Poin/Waktu tertinggi, berkas poli apa saja yang terpilih dan berapa total poinnya?",
+          "options": [
+            "Q + R = 14 poin (8 jam)",
+            "P + Q = 13 poin (7 jam)",
+            "P + R = 12 poin (7 jam)",
+            "Hanya P = 6 poin (3 jam)"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Hitung rasio: P = 6/3 = 2.00; Q = 7/4 = 1.75; R = 7/4 = 1.75.",
+            "Greedy memilih P dulu (3 jam, sisa 5 jam), lalu Q (4 jam, sisa 1 jam). R (4 jam) tidak muat!"
+          ],
+          "explanation": "Benar! Greedy memilih P (rasio 2.00) lalu Q (rasio 1.75), total 3 + 4 = 7 jam dengan 6 + 7 = 13 poin. Sisa 1 jam tidak cukup untuk R.",
+          "verifyAlgo": {
+            "algo": "knapsack01",
+            "items": [
+              { "id": "P", "label": "Poli P", "weight": 3, "value": 6 },
+              { "id": "Q", "label": "Poli Q", "weight": 4, "value": 7 },
+              { "id": "R", "label": "Poli R", "weight": 4, "value": 7 }
+            ],
+            "capacity": 8,
+            "expectedGreedyValue": 13,
+            "expectedDpValue": 14
+          }
+        },
+        {
+          "id": "uas-q3-b",
+          "question": "Bagian B: Dengan Dynamic Programming (Tabel DP[i][w], urutan baris 1=P, 2=Q, 3=R), berapa nilai optimal DP[3][8] dan poli mana yang menghasilkan poin maksimal?",
+          "options": [
+            "13 poin (Poli P + Poli Q)",
+            "14 poin (Poli Q + Poli R)",
+            "15 poin (Poli P + Poli Q + Poli R)",
+            "7 poin (Poli Q saja)"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Pada baris 3 (Poli R: waktu 4, poin 7), hitung DP[3][8] = max(DP[2][8], DP[2][8 - 4] + 7).",
+            "Pada baris 2 (P, Q) dengan kapasitas 4 jam, nilai terbaik adalah DP[2][4] = 7 (Poli Q). Maka 7 + 7 = 14!"
+          ],
+          "explanation": "Tepat sekali! DP[3][8] = max(13, DP[2][4] + 7) = max(13, 7 + 7) = 14 poin, dengan memilih Poli Q + Poli R (4 + 4 = 8 jam pas).",
+          "verifyAlgo": {
+            "algo": "knapsackCell",
+            "items": [
+              { "id": "P", "label": "Poli P", "weight": 3, "value": 6 },
+              { "id": "Q", "label": "Poli Q", "weight": 4, "value": 7 },
+              { "id": "R", "label": "Poli R", "weight": 4, "value": 7 }
+            ],
+            "capacity": 8,
+            "row": 3,
+            "col": 8,
+            "expectedCellValue": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "uas-q4",
+      "number": 4,
+      "topic": "Mini-Pemrograman, Debugging & Test Case",
+      "pillarRef": "coding",
+      "scenarioBadge": "Data Fiktif • Perhitungan Rata-Rata Kunjungan Poli",
+      "prompt": "Perhatikan potongan kode Python untuk menghitung rata-rata kunjungan harian 2 poli (Data Fiktif) berikut:\n\ndef rata_kunjungan(a, b):\n    return a + b / 2\n\nprint(rata_kunjungan(20, 40))",
+      "parts": [
+        {
+          "id": "uas-q4-a",
+          "question": "Bagian A: Apa output yang sebenarnya tercetak saat kode di atas dijalankan, dan jenis error apa yang terjadi?",
+          "options": [
+            "30.0 — tidak ada error",
+            "40.0 — Logic Error (pembagian / dihitung lebih dulu sebelum +)",
+            "SyntaxError — program gagal jalan",
+            "ZeroDivisionError — Runtime Error"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Ingat prioritas operator matematika: pembagian (/) selalu didahulukan daripada penjumlahan (+).",
+            "Hitung 40 / 2 = 20.0, lalu 20 + 20.0 = 40.0. Program tetap jalan tanpa crash, tapi hasilnya salah dari niat rata-rata (30.0)."
+          ],
+          "explanation": "Benar! Kode menghasilkan 40.0 (bukan 30.0) karena 40 / 2 dihitung lebih dulu. Ini adalah Logic Error; perbaikannya adalah return (a + b) / 2.",
+          "python_code": "def rata_kunjungan(a, b):\n    return a + b / 2\n\nprint(rata_kunjungan(20, 40))",
+          "expected_output": "40.0"
+        },
+        {
+          "id": "uas-q4-b",
+          "question": "Bagian B: Sebuah fungsi validasi persentase BOR fiktif hanya menerima angka 0 sampai 100, dan batas ideal dimulai dari 60. Set data uji Boundary Value (nilai batas) yang paling tepat untuk menguji batas lulus 60 adalah...",
+          "options": [
+            "80 dan 90",
+            "59, 60, dan 61",
+            "-10 dan 'seratus'",
+            "25 dan 45"
+          ],
+          "correctIndex": 1,
+          "hints": [
+            "Boundary value menguji tepat di sekitar angka batas untuk mendeteksi kesalahan operator > vs >=.",
+            "Jika batasnya 60, angka tepat di bawah, tepat di batas, dan tepat di atasnya adalah..."
+          ],
+          "explanation": "Tepat! 59, 60, dan 61 adalah nilai batas (Boundary Value) untuk mengecek apakah syarat >= 60 sudah benar (bukan > 60). Sedangkan -10 dan 'seratus' termasuk Invalid Input, dan 80 termasuk Normal Testing."
+        }
+      ]
+    }
+  ]
+}
