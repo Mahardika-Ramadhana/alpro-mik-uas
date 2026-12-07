@@ -1,7 +1,7 @@
 {
-  "title": "Simulasi Tenang: 4 Soal Mirip UAS",
-  "subtitle": "Tanpa timer, tanpa penilaian publik. Fokus menguasai pola 4 soal utama: Searching, Sorting, Strategi Algoritma, dan Mini-Kode/Debugging.",
-  "dataNotice": "Semua angka pasien, nomor RM, poli, dan BOR pada tryout ini adalah Data Fiktif.",
+  "title": "Simulasi 4 Soal Mirip UAS",
+  "subtitle": "Tanpa timer, tanpa nilai publik. Uji kesiapanmu untuk 4 tipe soal utama: Searching, Sorting, Strategi Algoritma, dan Mini-Kode/Debugging.",
+  "dataNotice": "Semua angka pasien, nomor RM, poli, dan BOR pada simulasi ini adalah Data Fiktif.",
   "questions": [
     {
       "id": "uas-q1",
@@ -48,7 +48,7 @@
             "Setelah Langkah 1 (248 < 270), low menjadi 4 + 1 = 5 dan high tetap 8.",
             "Langkah 2: mid = (5 + 8) // 2 = 6. Berapa isi indeks 6?"
           ],
-          "explanation": "Langkah 1 cek indeks 4 (248). Langkah 2 mid = (5 + 8) // 2 = 6, indeks 6 adalah 270 — langsung ketemu dalam 2 langkah! Sedangkan Linear Search memeriksa indeks 0..6 (7 langkah).",
+          "explanation": "Langkah 1 cek indeks 4 (248). Langkah 2 mid = (5 + 8) // 2 = 6, indeks 6 adalah 270, langsung ketemu dalam 2 langkah. Linear Search memeriksa indeks 0..6 (7 langkah).",
           "verifyAlgo": {
             "algo": "binaryAndLinearCompare",
             "array": [201, 214, 220, 235, 248, 256, 270, 282, 295],
@@ -79,9 +79,9 @@
           "correctIndex": 1,
           "hints": [
             "Pass 1 mencari minimum dari [7, 3, 9, 2, 5] yaitu 2 (indeks 3), lalu tukar dengan 7 (indeks 0).",
-            "Pass 2 mencari minimum dari sisa indeks 1..4 yaitu [3, 9, 7, 5]. Nilai terkecilnya 3, sudah di posisi indeks 1!"
+            "Pass 2 mencari minimum dari sisa indeks 1..4 yaitu [3, 9, 7, 5]. Nilai terkecilnya 3 sudah ada di indeks 1."
           ],
-          "explanation": "Benar! Pass 1 menukar 2 dan 7 → [2, 3, 9, 7, 5]. Pada Pass 2, elemen minimum sisa [3, 9, 7, 5] adalah 3 yang sudah berada di indeks 1, jadi susunannya tetap [2, 3, 9, 7, 5].",
+          "explanation": "Pass 1 menukar 2 dan 7 → [2, 3, 9, 7, 5]. Pada Pass 2, elemen minimum sisa [3, 9, 7, 5] adalah 3 yang sudah di indeks 1, jadi susunannya tetap [2, 3, 9, 7, 5].",
           "verifyAlgo": {
             "algo": "selectionSortMultiPass",
             "array": [7, 3, 9, 2, 5],
@@ -105,7 +105,7 @@
             "Pass 1 sisipkan 3 → [3, 7, 9, 2, 5]. Pass 2 cek 9 → [3, 7, 9, 2, 5].",
             "Pass 3 mengambil key = 2 (indeks 3) dan menyisipkannya ke posisi paling depan sebelum 3, 7, 9."
           ],
-          "explanation": "Tepat! Pass 1: [3, 7, 9, 2, 5]; Pass 2: [3, 7, 9, 2, 5]; Pass 3: key=2 disisipkan ke indeks 0 → [2, 3, 7, 9, 5] (angka 5 baru masuk di Pass 4).",
+          "explanation": "Pass 1: [3, 7, 9, 2, 5]; Pass 2: [3, 7, 9, 2, 5]; Pass 3: key=2 disisipkan ke indeks 0 → [2, 3, 7, 9, 5] (angka 5 baru masuk di Pass 4).",
           "verifyAlgo": {
             "algo": "insertionSortPass",
             "array": [7, 3, 9, 2, 5],
@@ -135,9 +135,9 @@
           "correctIndex": 1,
           "hints": [
             "Hitung rasio: P = 6/3 = 2.00; Q = 7/4 = 1.75; R = 7/4 = 1.75.",
-            "Greedy memilih P dulu (3 jam, sisa 5 jam), lalu Q (4 jam, sisa 1 jam). R (4 jam) tidak muat!"
+            "Greedy memilih P dulu (3 jam, sisa 5 jam), lalu Q (4 jam, sisa 1 jam). R (4 jam) tidak muat."
           ],
-          "explanation": "Benar! Greedy memilih P (rasio 2.00) lalu Q (rasio 1.75), total 3 + 4 = 7 jam dengan 6 + 7 = 13 poin. Sisa 1 jam tidak cukup untuk R.",
+          "explanation": "Greedy memilih P (rasio 2.00) lalu Q (rasio 1.75), total 3 + 4 = 7 jam dengan 6 + 7 = 13 poin. Sisa 1 jam tidak cukup untuk R.",
           "verifyAlgo": {
             "algo": "knapsack01",
             "items": [
@@ -162,9 +162,9 @@
           "correctIndex": 1,
           "hints": [
             "Pada baris 3 (Poli R: waktu 4, poin 7), hitung DP[3][8] = max(DP[2][8], DP[2][8 - 4] + 7).",
-            "Pada baris 2 (P, Q) dengan kapasitas 4 jam, nilai terbaik adalah DP[2][4] = 7 (Poli Q). Maka 7 + 7 = 14!"
+            "Pada baris 2 (P, Q) dengan kapasitas 4 jam, nilai terbaik adalah DP[2][4] = 7 (Poli Q). Jadi 7 + 7 = 14."
           ],
-          "explanation": "Tepat sekali! DP[3][8] = max(13, DP[2][4] + 7) = max(13, 7 + 7) = 14 poin, dengan memilih Poli Q + Poli R (4 + 4 = 8 jam pas).",
+          "explanation": "DP[3][8] = max(13, DP[2][4] + 7) = max(13, 7 + 7) = 14 poin, dengan memilih Poli Q + Poli R (4 + 4 = 8 jam pas).",
           "verifyAlgo": {
             "algo": "knapsackCell",
             "items": [
@@ -199,10 +199,10 @@
           ],
           "correctIndex": 1,
           "hints": [
-            "Ingat prioritas operator matematika: pembagian (/) selalu didahulukan daripada penjumlahan (+).",
-            "Hitung 40 / 2 = 20.0, lalu 20 + 20.0 = 40.0. Program tetap jalan tanpa crash, tapi hasilnya salah dari niat rata-rata (30.0)."
+            "Pembagian (/) selalu didahulukan daripada penjumlahan (+).",
+            "Hitung 40 / 2 = 20.0, lalu 20 + 20.0 = 40.0. Program tetap jalan tanpa crash, tapi hasilnya meleset dari niat rata-rata (30.0)."
           ],
-          "explanation": "Benar! Kode menghasilkan 40.0 (bukan 30.0) karena 40 / 2 dihitung lebih dulu. Ini adalah Logic Error; perbaikannya adalah return (a + b) / 2.",
+          "explanation": "Kode menghasilkan 40.0 (bukan 30.0) karena 40 / 2 dihitung lebih dulu. Ini termasuk Logic Error; perbaikannya adalah return (a + b) / 2.",
           "python_code": "def rata_kunjungan(a, b):\n    return a + b / 2\n\nprint(rata_kunjungan(20, 40))",
           "expected_output": "40.0"
         },
@@ -218,9 +218,9 @@
           "correctIndex": 1,
           "hints": [
             "Boundary value menguji tepat di sekitar angka batas untuk mendeteksi kesalahan operator > vs >=.",
-            "Jika batasnya 60, angka tepat di bawah, tepat di batas, dan tepat di atasnya adalah..."
+            "Jika batasnya 60, angka tepat di bawah, tepat di batas, dan tepat di atasnya adalah 59, 60, dan 61."
           ],
-          "explanation": "Tepat! 59, 60, dan 61 adalah nilai batas (Boundary Value) untuk mengecek apakah syarat >= 60 sudah benar (bukan > 60). Sedangkan -10 dan 'seratus' termasuk Invalid Input, dan 80 termasuk Normal Testing."
+          "explanation": "Angka 59, 60, dan 61 adalah nilai batas (Boundary Value) untuk mengecek apakah syarat >= 60 sudah benar. Sedangkan -10 dan 'seratus' termasuk Invalid Input, dan 80 termasuk Normal Testing."
         }
       ]
     }

@@ -1,6 +1,6 @@
 /**
  * Interactive drill renderers (MCQ/PRIMM Predict, 2D Parsons Problems, and Reflection/WA export).
- * Designed to avoid harsh red errors, timers, or shaming UI.
+ * Designed without shaming scores, timers, or harsh red error banners.
  */
 
 function el(tag, attrs = {}, children = []) {
@@ -23,7 +23,7 @@ function el(tag, attrs = {}, children = []) {
 }
 
 /**
- * Render an MCQ / PRIMM Predict card with progressive hints and gentle feedback.
+ * Render an MCQ / PRIMM Predict card with progressive hints and calm feedback.
  */
 export function renderMcqCard(container, item, savedDone, onComplete) {
   let selectedIdx = null;
@@ -31,10 +31,16 @@ export function renderMcqCard(container, item, savedDone, onComplete) {
   let checked = false;
 
   const card = el('article', { className: 'quiz-card', id: `card-${item.id}` });
-  if (item.tag) {
-    card.appendChild(el('span', { className: 'section-kicker', textContent: item.tag }));
+  card.appendChild(el('p', { textContent: item.question, style: 'font-weight:600;' }));
+
+  if (item.tag || savedDone) {
+    const meta = el('div', { className: 'meta-row' });
+    if (item.tag) meta.appendChild(el('span', { className: 'tag-chip', textContent: item.tag }));
+    if (savedDone) {
+      meta.appendChild(el('span', { className: 'badge-status badge-status--done', textContent: 'Sudah selesai' }));
+    }
+    card.appendChild(meta);
   }
-  card.appendChild(el('p', { textContent: item.question }));
 
   if (item.python_code) {
     card.appendChild(el('pre', { className: 'code-block', textContent: item.python_code }));
@@ -85,7 +91,7 @@ export function renderMcqCard(container, item, savedDone, onComplete) {
             feedbackHost.appendChild(
               el('div', {
                 className: 'feedback feedback--gentle',
-                textContent: 'Pilih salah satu opsi terlebih dahulu ya.'
+                textContent: 'Pilih salah satu opsi dulu.'
               })
             );
             return;
@@ -97,7 +103,7 @@ export function renderMcqCard(container, item, savedDone, onComplete) {
           if (isOk) {
             feedbackHost.appendChild(
               el('div', { className: 'feedback feedback--ok' }, [
-                el('strong', { textContent: 'Tepat! ' }),
+                el('strong', { textContent: 'Benar. ' }),
                 el('span', { textContent: item.explanation })
               ])
             );
@@ -105,10 +111,10 @@ export function renderMcqCard(container, item, savedDone, onComplete) {
           } else {
             feedbackHost.appendChild(
               el('div', { className: 'feedback feedback--gentle' }, [
-                el('strong', { textContent: 'Belum pas, tidak apa-apa. ' }),
+                el('strong', { textContent: 'Belum pas. ' }),
                 el('span', {
                   textContent:
-                    'Coba lihat Petunjuk di sebelah, lalu pilih ulang — latihan ini bebas dicoba berkali-kali.'
+                    'Cek lagi langkah awalnya atau buka Petunjuk di samping, lalu coba pilih ulang.'
                 })
               ])
             );
@@ -122,21 +128,11 @@ export function renderMcqCard(container, item, savedDone, onComplete) {
         el('button', {
           type: 'button',
           className: 'btn btn--soft btn--sm',
-          textContent: hintLevel === 0 ? 'Butuh Petunjuk?' : 'Petunjuk Berikutnya',
+          textContent: hintLevel === 0 ? 'Lihat Petunjuk' : 'Petunjuk Berikutnya',
           onClick: () => {
             hintLevel = Math.min(item.hints.length, hintLevel + 1);
             renderHints();
           }
-        })
-      );
-    }
-
-    if (savedDone) {
-      actionsHost.appendChild(
-        el('span', {
-          className: 'badge-status badge-status--done',
-          style: 'align-self:center;',
-          textContent: 'Pernah diselesaikan'
         })
       );
     }
@@ -171,8 +167,16 @@ export function renderParsonsCard(container, item, savedDone, onComplete) {
   let hintLevel = 0;
 
   const card = el('article', { className: 'quiz-card', id: `card-${item.id}` });
-  if (item.tag) card.appendChild(el('span', { className: 'section-kicker', textContent: item.tag }));
-  card.appendChild(el('p', { textContent: item.question }));
+  card.appendChild(el('p', { textContent: item.question, style: 'font-weight:600;' }));
+
+  if (item.tag || savedDone) {
+    const meta = el('div', { className: 'meta-row' });
+    if (item.tag) meta.appendChild(el('span', { className: 'tag-chip', textContent: item.tag }));
+    if (savedDone) {
+      meta.appendChild(el('span', { className: 'badge-status badge-status--done', textContent: 'Sudah selesai' }));
+    }
+    card.appendChild(meta);
+  }
 
   const listHost = el('div', { className: 'parsons-list' });
   const actionsHost = el('div', { className: 'btn-group' });
@@ -252,7 +256,7 @@ export function renderParsonsCard(container, item, savedDone, onComplete) {
     el('button', {
       type: 'button',
       className: 'btn btn--primary btn--sm',
-      textContent: 'Cek Susunan Blok',
+      textContent: 'Cek Susunan',
       onClick: () => {
         feedbackHost.innerHTML = '';
         const expected = item.blocks;
@@ -261,7 +265,7 @@ export function renderParsonsCard(container, item, savedDone, onComplete) {
         if (orderOk && indentOk) {
           feedbackHost.appendChild(
             el('div', { className: 'feedback feedback--ok' }, [
-              el('strong', { textContent: 'Susunan tepat! ' }),
+              el('strong', { textContent: 'Benar. ' }),
               el('span', { textContent: item.explanation })
             ])
           );
@@ -269,18 +273,18 @@ export function renderParsonsCard(container, item, savedDone, onComplete) {
         } else if (orderOk && !indentOk) {
           feedbackHost.appendChild(
             el('div', { className: 'feedback feedback--gentle' }, [
-              el('strong', { textContent: 'Urutan barisnya sudah benar! ' }),
+              el('strong', { textContent: 'Urutan barisnya sudah pas, tinggal indentasinya. ' }),
               el('span', {
                 textContent:
-                  'Tinggal rapikan indentasi (geser kanan → untuk baris yang berada di dalam def, for, if, atau else).'
+                  'Geser kanan (→) untuk baris yang berada di dalam def, for, if, atau else.'
               })
             ])
           );
         } else {
           feedbackHost.appendChild(
             el('div', { className: 'feedback feedback--gentle' }, [
-              el('strong', { textContent: 'Urutan barisnya masih ada yang tertukar. ' }),
-              el('span', { textContent: 'Gunakan tombol ▲ / ▼ atau klik Petunjuk di samping.' })
+              el('strong', { textContent: 'Urutannya masih tertukar. ' }),
+              el('span', { textContent: 'Gunakan ▲ / ▼ untuk menggeser baris, atau buka Petunjuk.' })
             ])
           );
         }
@@ -306,7 +310,7 @@ export function renderParsonsCard(container, item, savedDone, onComplete) {
     el('button', {
       type: 'button',
       className: 'btn btn--sm',
-      textContent: 'Reset Blok',
+      textContent: 'Reset',
       onClick: () => {
         rows = item.initialOrder.map((id, idx) => ({
           id,
@@ -319,37 +323,27 @@ export function renderParsonsCard(container, item, savedDone, onComplete) {
     })
   );
 
-  if (savedDone) {
-    actionsHost.appendChild(
-      el('span', {
-        className: 'badge-status badge-status--done',
-        style: 'align-self:center;',
-        textContent: 'Pernah diselesaikan'
-      })
-    );
-  }
-
   renderList();
 }
 
 /**
- * Render calm 1-tap end-of-pillar reflection + copy-to-WA helper (zero backend).
+ * Render 1-tap end-of-pillar reflection + copy-to-WA helper (zero backend).
  */
 export function renderReflectionBox(container, pillar, currentFeeling, onSaveFeeling) {
   const box = el('section', { className: 'reflection-box' });
-  box.appendChild(el('h3', { textContent: `Refleksi Singkat — ${pillar.shortTitle}` }));
+  box.appendChild(el('h3', { textContent: `Cek Pemahaman — ${pillar.shortTitle}` }));
   box.appendChild(
     el('p', {
-      className: 'small',
+      className: 'small muted',
       textContent:
-        'Catatan pribadi saja (tersimpan di HP/laptopmu). Jika masih ada bagian yang membingungkan, kamu bisa langsung menyalin pesan pertanyaan untuk dikirim ke WA Asprak.'
+        'Tersimpan di perangkat ini saja. Kalau masih ada yang mengganjal, salin pesan di bawah lalu kirim ke WA Asprak.'
     })
   );
 
   const feelings = [
-    { id: 'paham', label: 'Sudah paham alurnya' },
-    { id: 'ragu', label: 'Masih agak ragu di beberapa langkah' },
-    { id: 'bingung', label: 'Masih bingung, butuh dibahas lagi' }
+    { id: 'paham', label: 'Sudah kebayang alurnya' },
+    { id: 'ragu', label: 'Masih agak ragu' },
+    { id: 'bingung', label: 'Perlu dibahas lagi di kelas' }
   ];
 
   const btnRow = el('div', { className: 'btn-group' });
@@ -367,7 +361,7 @@ export function renderReflectionBox(container, pillar, currentFeeling, onSaveFee
             currentFeeling = f.id;
             onSaveFeeling(pillar.id, f.id);
             renderButtons();
-            statusMsg.textContent = `Tersimpan di perangkat ini: "${f.label}".`;
+            statusMsg.textContent = `Catatan tersimpan: "${f.label}".`;
           }
         })
       );
@@ -380,11 +374,11 @@ export function renderReflectionBox(container, pillar, currentFeeling, onSaveFee
         textContent: 'Salin Pesan Tanya ke WA Asprak',
         onClick: async () => {
           const text =
-            `Halo Kak Asprak, aku lagi latihan materi "${pillar.title}" di Klinik UAS Alpro MIK. ` +
-            `Aku masih ingin tanya bagian ... (tolong bantu jelasin ya Kak).`;
+            `Halo Kak Asprak, aku lagi latihan "${pillar.title}" di Klinik UAS Alpro MIK. ` +
+            `Boleh bantu jelasin bagian ... ya Kak?`;
           try {
             await navigator.clipboard.writeText(text);
-            statusMsg.textContent = 'Pesan berhasil disalin! Tinggal tempel (paste) di chat WA Asprak.';
+            statusMsg.textContent = 'Pesan disalin. Tinggal tempel di chat WA Asprak.';
           } catch {
             statusMsg.textContent = `Salin manual pesan ini: ${text}`;
           }

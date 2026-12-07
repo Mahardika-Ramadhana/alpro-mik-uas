@@ -1,4 +1,5 @@
 import {
+  renderHeroCardDemo,
   renderSearchingSimulator,
   renderSortingSimulator,
   renderStrategySimulator
@@ -59,17 +60,10 @@ async function initApp() {
   const offlinePill = document.getElementById('offline-pill');
 
   let progress = loadProgress();
-  let activeView = 'home';
-
   function updateNetworkPill() {
     if (!offlinePill) return;
-    if (navigator.onLine) {
-      offlinePill.textContent = 'Siap Offline (PWA)';
-      offlinePill.className = 'pill pill--offline';
-    } else {
-      offlinePill.textContent = 'Mode Offline Aktif';
-      offlinePill.className = 'pill pill--offline';
-    }
+    offlinePill.textContent = navigator.onLine ? 'Siap Offline (PWA)' : 'Mode Offline Aktif';
+    offlinePill.className = 'pill pill--offline';
   }
   window.addEventListener('online', updateNetworkPill);
   window.addEventListener('offline', updateNetworkPill);
@@ -92,10 +86,10 @@ async function initApp() {
     mainHost.innerHTML = '';
     mainHost.appendChild(
       el('div', { className: 'card card--trap' }, [
-        el('h2', { textContent: 'Konten belum termuat' }),
+        el('h2', { textContent: 'Materi belum termuat' }),
         el('p', {
           textContent:
-            'Koneksi terputus sebelum file materi selesai diunduh. Muat ulang halaman saat sinyal stabil sekali saja; setelah itu seluruh materi bisa dipakai offline.'
+            'Koneksi terputus sebelum file materi selesai diunduh. Muat ulang sekali saat sinyal stabil, lalu seluruh halaman bisa dipakai offline.'
         })
       ])
     );
@@ -111,6 +105,9 @@ async function initApp() {
     ...modulesData.pillars.map((p) => ({ id: p.id, label: p.shortTitle })),
     { id: 'tryout', label: 'Simulasi 4 Soal UAS' }
   ];
+  const validViews = navItems.map((item) => item.id);
+  const initialHash = window.location.hash.slice(1);
+  let activeView = validViews.includes(initialHash) ? initialHash : 'home';
 
   function markDone(itemId) {
     progress = {
@@ -130,6 +127,9 @@ async function initApp() {
 
   function switchView(viewId, focusSelector = null) {
     activeView = viewId;
+    if (history.replaceState) {
+      history.replaceState(null, '', viewId === 'home' ? './' : `#${viewId}`);
+    }
     renderNav();
     renderMain();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -162,82 +162,90 @@ async function initApp() {
   }
 
   function renderHome() {
-    const hero = el('section', { className: 'card card--calm' }, [
-      el('span', { className: 'section-kicker', textContent: 'Persiapan 4 Soal UAS • MIK' }),
-      el('h2', { textContent: 'Pahami alur algoritmanya dengan tenang — tanpa harus jago ngoding' }),
+    const hero = el('section', { className: 'hero-stage' }, [
+      el('h2', { textContent: 'Latihan 4 Soal UAS pakai Meja Kartu Remi' }),
       el('p', {
+        className: 'hero-lead',
         textContent:
-          'Format UAS terdiri dari 4 soal utama. Sebagian besar menguji logika algoritma (Searching, Sorting, dan 4 Strategi Algoritma), sementara bagian kode Python hanya porsi kecil untuk membaca output atau menemukan bug sederhana.'
-      }),
-      el('p', {
-        className: 'small muted',
-        textContent:
-          'Tidak ada peringkat publik, tidak ada timer, dan salah mencoba tidak mengurangi nilai apa pun. Semua studi kasus menggunakan Data Fiktif.'
+          'UAS hanya berisi 4 soal dan mayoritas menguji alur algoritma (Searching, Sorting, Strategi), sedangkan bagian kode Python cuma porsi kecil. Coba mainkan kartunya langsung di meja di bawah.'
       }),
       el('div', { className: 'btn-group' }, [
         el('button', {
           type: 'button',
           className: 'btn btn--primary',
-          textContent: 'Mulai 1 Latihan Pertama (< 3 Menit)',
+          textContent: 'Coba Latihan Pertama (< 3 Menit)',
           onClick: () => switchView('searching', '#card-search-d1')
         }),
         el('button', {
           type: 'button',
           className: 'btn btn--soft',
-          textContent: 'Langsung Cek Simulasi 4 Soal UAS',
+          textContent: 'Buka Simulasi 4 Soal UAS',
           onClick: () => switchView('tryout')
         })
       ])
     ]);
     mainHost.appendChild(hero);
 
-    const grid = el('section', { className: 'pillar-grid' });
+    // First-viewport signature playing-card workshop table
+    renderHeroCardDemo(
+      mainHost,
+      () => switchView('searching'),
+      () => switchView('sorting')
+    );
+
+    // Clean workbook study path (instead of 4 identical grid cards)
+    const pathBox = el('section', { className: 'study-path' });
+    pathBox.appendChild(
+      el('div', { className: 'study-path__head' }, [
+        el('h3', { textContent: 'Alur Belajar Menuju 4 Soal UAS' }),
+        el('span', { className: 'small muted', textContent: 'Tanpa nilai & tanpa timer' })
+      ])
+    );
+
     for (const pillar of modulesData.pillars) {
       const doneCount = countPillarDone(pillar);
       const totalCount = pillar.drills.length;
       let statusCls = 'badge-status';
-      let statusLabel = `${doneCount}/${totalCount} dicoba`;
+      let statusLabel = `${doneCount}/${totalCount} selesai`;
       if (doneCount === totalCount && totalCount > 0) {
         statusCls += ' badge-status--done';
-        statusLabel = `Lengkap (${doneCount}/${totalCount})`;
       } else if (doneCount > 0) {
         statusCls += ' badge-status--progress';
       }
 
-      grid.appendChild(
-        el('article', { className: 'pillar-card' }, [
-          el('div', {}, [
-            el('div', { className: 'pillar-meta' }, [
-              el('span', { className: 'badge-priority', textContent: pillar.priorityLabel }),
-              el('span', { className: statusCls, textContent: statusLabel })
-            ]),
-            el('h3', { style: 'margin-top:0.55rem;', textContent: pillar.title }),
-            el('p', { className: 'small muted', textContent: pillar.summary })
+      pathBox.appendChild(
+        el('div', { className: 'study-row' }, [
+          el('div', { className: 'study-row__info' }, [
+            el('h4', { className: 'study-row__title', textContent: pillar.title }),
+            el('p', { className: 'small muted', style: 'margin:0;', textContent: pillar.summary })
           ]),
-          el('div', { className: 'btn-group' }, [
+          el('div', { className: 'study-row__actions' }, [
+            el('span', { className: 'tag-chip tag-chip--accent', textContent: pillar.priorityLabel }),
+            el('span', { className: statusCls, textContent: statusLabel }),
             el('button', {
               type: 'button',
               className: 'btn btn--soft btn--sm',
-              textContent: `Buka (${pillar.estimatedMinutes} menit)`,
+              textContent: `Buka (${pillar.estimatedMinutes} mnt)`,
               onClick: () => switchView(pillar.id)
             })
           ])
         ])
       );
     }
-    mainHost.appendChild(grid);
+    mainHost.appendChild(pathBox);
 
-    const tipCard = el('section', { className: 'card', style: 'margin-top:1rem;' }, [
-      el('h3', { textContent: 'Catatan Cepat Pemakaian di HP & Sinyal Lemah' }),
-      el('ul', {}, [
-        el('li', {}, 'Setelah halaman ini terbuka sekali, seluruh materi, simulator, dan latihan tersimpan di perangkat sehingga tetap jalan saat offline.'),
-        el('li', {}, 'Progresmu hanya disimpan secara pribadi di browser perangkat ini.'),
-      ]),
+    const noteCard = el('section', { className: 'card', style: 'margin-top:1rem;' }, [
+      el('h3', { textContent: 'Catatan Pemakaian di HP' }),
+      el('p', {
+        className: 'small muted',
+        textContent:
+          'Sekali terbuka saat ada sinyal, seluruh kartu simulasi dan soal tersimpan offline di perangkatmu. Progres hanya tersimpan pribadi di browser ini.'
+      }),
       el('div', { className: 'btn-group' }, [
         el('button', {
           type: 'button',
           className: 'btn btn--sm',
-          textContent: 'Reset Progres Pribadi',
+          textContent: 'Reset Catatan Latihan',
           onClick: () => {
             progress = { done: {}, feelings: {} };
             saveProgress(progress);
@@ -246,23 +254,36 @@ async function initApp() {
         })
       ])
     ]);
-    mainHost.appendChild(tipCard);
+    mainHost.appendChild(noteCard);
   }
 
   function renderPillar(pillar) {
-    const header = el('section', { className: 'card card--calm' }, [
-      el('span', { className: 'section-kicker', textContent: `${pillar.priorityLabel} • Estimasi ${pillar.estimatedMinutes} menit` }),
+    const header = el('section', { className: 'card' }, [
       el('h2', { textContent: pillar.title }),
+      el('div', { className: 'meta-row' }, [
+        el('span', { className: 'tag-chip tag-chip--accent', textContent: pillar.priorityLabel }),
+        el('span', { className: 'tag-chip', textContent: `Estimasi ${pillar.estimatedMinutes} menit` })
+      ]),
       el('p', { textContent: pillar.summary })
     ]);
     mainHost.appendChild(header);
 
+    if (pillar.simulator) {
+      if (pillar.simulator.type === 'searching') renderSearchingSimulator(mainHost, pillar.simulator);
+      else if (pillar.simulator.type === 'sorting') renderSortingSimulator(mainHost, pillar.simulator);
+      else if (pillar.simulator.type === 'strategy') renderStrategySimulator(mainHost, pillar.simulator);
+    }
+
     for (const sec of pillar.sections) {
       const card = el('section', { className: sec.isTrap ? 'card card--trap' : 'card' });
-      if (sec.isTrap) {
-        card.appendChild(el('span', { className: 'section-kicker section-kicker--warn', textContent: 'Perhatian Khusus' }));
-      }
       card.appendChild(el('h3', { textContent: sec.heading }));
+      if (sec.isTrap) {
+        card.appendChild(
+          el('div', { className: 'meta-row' }, [
+            el('span', { className: 'tag-chip tag-chip--warn', textContent: 'Sering Bikin Salah di Kertas UAS' })
+          ])
+        );
+      }
       for (const para of sec.body) {
         card.appendChild(el('p', { textContent: para }));
       }
@@ -281,13 +302,7 @@ async function initApp() {
       mainHost.appendChild(card);
     }
 
-    if (pillar.simulator) {
-      if (pillar.simulator.type === 'searching') renderSearchingSimulator(mainHost, pillar.simulator);
-      else if (pillar.simulator.type === 'sorting') renderSortingSimulator(mainHost, pillar.simulator);
-      else if (pillar.simulator.type === 'strategy') renderStrategySimulator(mainHost, pillar.simulator);
-    }
-
-    mainHost.appendChild(el('h3', { style: 'margin:1rem 0 0.6rem;', textContent: 'Latihan Terpandu (Bebas Salah)' }));
+    mainHost.appendChild(el('h3', { style: 'margin:1.25rem 0 0.6rem;', textContent: 'Coba Latihannya' }));
     for (const drill of pillar.drills) {
       const savedDone = Boolean(progress.done[drill.id]);
       if (drill.kind === 'parsons') {
@@ -305,21 +320,27 @@ async function initApp() {
     const donePartsCount = allParts.filter((p) => progress.done[p.id]).length;
 
     mainHost.appendChild(
-      el('section', { className: 'card card--calm' }, [
-        el('span', { className: 'section-kicker', textContent: tryoutData.dataNotice }),
+      el('section', { className: 'card' }, [
         el('h2', { textContent: tryoutData.title }),
+        el('div', { className: 'meta-row' }, [
+          el('span', { className: 'tag-chip tag-chip--accent', textContent: tryoutData.dataNotice })
+        ]),
         el('p', { textContent: tryoutData.subtitle }),
         el('div', { className: 'step-narration', id: 'tryout-summary' }, [
-          el('strong', { textContent: `Status Latihan Pribadimu: ${donePartsCount} dari ${allParts.length} sub-bagian sudah berhasil diselesaikan.` }),
-          el('div', { className: 'small muted', textContent: 'Gunakan petunjuk bertahap jika ragu. Setiap bagian terhubung ke materi ulangannya.' })
+          el('strong', { textContent: `Catatan latihan pribadi: ${donePartsCount} dari ${allParts.length} bagian sudah kamu selesaikan.` }),
+          el('div', { className: 'small muted', textContent: 'Pakai petunjuk bertahap kalau masih ragu, lalu cek ulang materinya.' })
         ])
       ])
     );
 
     for (const q of tryoutData.questions) {
       const qWrap = el('section', { className: 'card' });
-      qWrap.appendChild(el('span', { className: 'section-kicker', textContent: `Soal ${q.number} • ${q.scenarioBadge}` }));
-      qWrap.appendChild(el('h3', { textContent: q.topic }));
+      qWrap.appendChild(el('h3', { textContent: `Soal ${q.number} — ${q.topic}` }));
+      qWrap.appendChild(
+        el('div', { className: 'meta-row' }, [
+          el('span', { className: 'tag-chip', textContent: q.scenarioBadge })
+        ])
+      );
       qWrap.appendChild(el('pre', {
         style: 'white-space:pre-wrap;font-family:inherit;margin:0 0 0.75rem;',
         textContent: q.prompt
@@ -332,7 +353,7 @@ async function initApp() {
           if (summaryEl) {
             const newCount = allParts.filter((p) => progress.done[p.id]).length;
             summaryEl.querySelector('strong').textContent =
-              `Status Latihan Pribadimu: ${newCount} dari ${allParts.length} sub-bagian sudah berhasil diselesaikan.`;
+              `Catatan latihan pribadi: ${newCount} dari ${allParts.length} bagian sudah kamu selesaikan.`;
           }
         });
       }
@@ -342,7 +363,7 @@ async function initApp() {
           el('button', {
             type: 'button',
             className: 'btn btn--soft btn--sm',
-            textContent: 'Ulang Materi & Simulasi Topik Ini',
+            textContent: 'Buka Simulasi Kartu Topik Ini',
             onClick: () => switchView(q.pillarRef)
           })
         ])

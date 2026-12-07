@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alpro-mik-v1';
+const CACHE_NAME = 'alpro-mik-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
